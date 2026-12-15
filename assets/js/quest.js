@@ -37,6 +37,7 @@ async function main() {
   if (USER) PROFILE = await myProfile().catch(() => null);
   if (JOINED) await loadChat();
   render();
+  if (D().coming_soon) return;
   loadBoard(); loadVideos(); if (JOINED) { loadMine(); loadLink(); }
 }
 
@@ -48,11 +49,22 @@ let TIMER;
 
 function render() {
   const st = questStatus(Q), d = D(), brand = Q.brand?.name || "the product";
+  if (d.coming_soon) {
+    $("#quest").innerHTML = `<section class="q-hero" style="--brand:${esc(Q.brand?.color || "#86C633")}"><div class="wrap" style="padding-top:72px;padding-bottom:72px">
+      <div class="ticket-brand">${brandDot(Q.brand)}${esc(brand)}</div>
+      ${d.tier ? `<span class="tier-tag">${esc(d.tier)}</span>` : ""}
+      <h1>${esc(Q.title)}</h1>
+      <p class="lede">${esc(Q.summary)}</p>
+      <p class="coming-soon">Coming soon</p>
+      <p class="muted">Full details, rewards, and how to join are on the way. <a href="index.html#quests">See live campaigns</a></p>
+    </div></section>`;
+    return;
+  }
   const sum = rewardsSummary(Q.rewards);
   const cta = !USER ? `<button class="btn" type="button" data-signin data-next="${esc(location.pathname + location.search)}">Sign in to join</button>`
     : JOINED ? (st === "live" && (SUB() || !HT()) ? `<button class="btn" type="button" data-open-submit>${SUB() ? "Submit your post" : "Submit a video"}</button>` : HT() && TAG() && !SUB() ? `<button class="btn" type="button" data-copy-tag>Copy ${esc(TAG())}</button>` : `<a class="btn" href="#join" data-tab-link="join">${SUB() ? "Your videos" : "You joined"}</a>`)
     : st === "ended" ? "" : `<button class="btn" type="button" id="join-btn">Join this campaign</button>`;
-  const ctaNote = !USER ? "Free. No follower minimum." : JOINED ? "You're in this campaign." : st === "ended" ? "This campaign has ended." : st === "soon" ? "Join now, submit when it opens." : "Free. No follower minimum.";
+  const ctaNote = !USER ? (d.tier ? "Free. For " + d.tier.charAt(0).toLowerCase() + d.tier.slice(1) + "." : "Free. No follower minimum.") : JOINED ? "You're in this campaign." : st === "ended" ? "This campaign has ended." : st === "soon" ? "Join now, submit when it opens." : (d.tier ? "Free. For " + d.tier.charAt(0).toLowerCase() + d.tier.slice(1) + "." : "Free. No follower minimum.");
   const prod = safeUrl(d.cta_url) ? `<a class="btn btn-ghost" href="${esc(d.cta_url)}" target="_blank" rel="noopener">${esc(d.cta_label || "Try " + brand)}</a>` : "";
   const chat = chatLines();
   const tabs = TABS.filter(([k]) => k !== "videos" && (k !== "submit" || !HT()) && (k !== "can-do" || list(d.caps).length)).map(([k, l]) => [k, k === "can-do" ? `What ${brand} can do` : k === "submit" && HT() ? "Post & tag" : l]);
@@ -63,6 +75,7 @@ function render() {
     <div class="wrap">
       <div>
         <div class="ticket-brand">${brandDot(Q.brand)}${esc(Q.brand?.name || "")}${Q.published ? "" : " (draft, only admins can see this)"}</div>
+        ${d.tier ? `<span class="tier-tag">${esc(d.tier)}</span>` : ""}
         <h1>${esc(Q.title)}</h1>
         <p class="lede">${esc(Q.summary)}</p>
         <div class="q-actions">${cta}${prod}</div>

@@ -121,7 +121,7 @@ setTimeout(() => {
 let dlg;
 const MODES = {
   signin: { h: "Sign in to Grove Creators", p: "Welcome back. Sign in with your email and password.", btn: "Sign in", pw: true },
-  signup: { h: "Create your Grove Creators account", p: "Free, and no follower minimum. Use an email you check: we send campaign updates there.", btn: "Create account", pw: true },
+  signup: { h: "Create your Grove Creators account", p: "Free to join. Use an email you check: we send campaign updates there.", btn: "Create account", pw: true },
   forgot: { h: "Reset your password", p: "Enter your email and we'll send you a link to set a new password.", btn: "Send reset link", pw: false },
   link: { h: "Sign in with an email link", p: "We'll email you a link that signs you in. No password needed.", btn: "Email me a sign-in link", pw: false },
   reset: { h: "Set a new password", p: "Choose a new password for your Grove Creators account.", btn: "Save new password", pw: true, noEmail: true },
@@ -224,15 +224,16 @@ export function coverFor(q) {
 export function ticketHTML(q, opts = {}) {
   const st = opts.status;
   const sum = rewardsSummary(q.rewards);
-  const top = sum.cash ? { label: "Total rewards", value: money(sum.cash) } : topReward(q.rewards);
+  const cs = !!q.details?.coming_soon, tier = q.details?.tier || "";
+  const top = cs ? { label: "Rewards", value: "Coming soon" } : sum.cash ? { label: "Total rewards", value: money(sum.cash) } : topReward(q.rewards) || { label: "Rewards", value: "To be announced" };
   const more = sum.cash && sum.items.length ? `+ ${sum.items.length} gadget prize${sum.items.length === 1 ? "" : "s"}` : "";
-  const when = st === "live" ? "Ends " + fmtDate(q.end_at) : st === "soon" ? "Opens " + fmtDate(q.start_at) : "Ended " + fmtDate(q.end_at);
+  const when = cs ? "Coming soon" : st === "live" ? "Ends " + fmtDate(q.end_at) : st === "soon" ? "Opens " + fmtDate(q.start_at) : "Ended " + fmtDate(q.end_at);
   const cover = coverFor(q);
   return `<a class="ticket" href="quest.html?q=${encodeURIComponent(q.slug)}" style="--brand:${esc(q.brand?.color || "#86C633")}">
     <div class="ticket-cover">
       ${cover ? `<img src="${esc(cover)}" alt="${esc((q.brand?.name || "") + " campaign")}" loading="lazy">` : `<span class="cover-fallback">${esc(q.brand?.name || "")}</span>`}
       <span class="ticket-brand">${brandDot(q.brand)}${esc(q.brand?.name || "")}</span>
-      <span class="status-tag ${st}">${st === "live" ? `<i class="dot"></i><span data-countdown="${esc(q.end_at)}">${esc(countdown(q.end_at))}</span> left` : st === "soon" ? esc(startsIn(q.start_at)) : "Ended"}</span>
+      <span class="status-tag ${cs ? "soon" : st}">${cs ? "Coming soon" : st === "live" ? `<i class="dot"></i><span data-countdown="${esc(q.end_at)}">${esc(countdown(q.end_at))}</span> left` : st === "soon" ? esc(startsIn(q.start_at)) : "Ended"}</span>
       <div class="ticket-prize">
         <span class="stub-label">${esc(top.label)}</span>
         <span class="stub-value">${esc(top.value)}</span>
@@ -240,6 +241,7 @@ export function ticketHTML(q, opts = {}) {
       </div>
     </div>
     <div class="ticket-main">
+      ${tier ? `<span class="tier-tag">${esc(tier)}</span>` : ""}
       <h3>${esc(q.title)}</h3>
       <p class="ticket-sum">${esc(q.summary)}</p>
       <div class="ticket-meta">
