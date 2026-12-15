@@ -1,7 +1,7 @@
 import { listQuests, listBrands, myJoins, questStatus, rewardsSummary } from "./api.js?v=s2";
 import { $, $$, esc, money, num, brandDot, ticketHTML, mountHeader, openSignIn, PROJECT_THUMBS, tickCountdowns } from "./ui.js?v=s2";
 
-let QUESTS = [], JOINED = new Set(), FILTER = "live", BRAND = "";
+let QUESTS = [], JOINED = new Set(), FILTER = "all", BRAND = "";
 
 async function main() {
   renderMosaic();
@@ -35,16 +35,18 @@ function renderMosaic() {
 }
 function renderChips(brands) {
   const used = brands.filter((b) => QUESTS.some((q) => q.brand_id === b.id));
-  $("#brand-chips").innerHTML = `<button class="chip" type="button" data-b="" aria-pressed="true">All campaigns</button>` +
+  $("#brand-chips").innerHTML = `<button class="chip" type="button" data-b="" aria-pressed="true">All brands</button>` +
     used.map((b) => `<button class="chip" type="button" data-b="${esc(b.id)}" aria-pressed="false" style="--brand:${esc(b.color)}">${brandDot(b).replace('class="brand-dot"', `class="brand-dot" style="background:${esc(b.color)}"`)}${esc(b.name)}</button>`).join("");
   $$("#brand-chips .chip").forEach((c) => c.addEventListener("click", () => { BRAND = c.dataset.b; $$("#brand-chips .chip").forEach((x) => x.setAttribute("aria-pressed", x === c)); render(); }));
 }
+const ORDER = { live: 0, soon: 1, ended: 2 };
 function render() {
   const list = QUESTS
     .filter((q) => !BRAND || q.brand_id === BRAND)
-    .filter((q) => FILTER === "joined" ? JOINED.has(q.id) : questStatus(q) === FILTER)
-    .sort((a, b) => FILTER === "ended" ? (b.end_at > a.end_at ? 1 : -1) : FILTER === "soon" ? (a.start_at > b.start_at ? 1 : -1) : (a.end_at > b.end_at ? 1 : -1));
+    .filter((q) => FILTER === "joined" ? JOINED.has(q.id) : FILTER === "all" || questStatus(q) === FILTER)
+    .sort((a, b) => FILTER === "all" ? (ORDER[questStatus(a)] - ORDER[questStatus(b)]) || (a.end_at > b.end_at ? 1 : -1) : FILTER === "ended" ? (b.end_at > a.end_at ? 1 : -1) : FILTER === "soon" ? (a.start_at > b.start_at ? 1 : -1) : (a.end_at > b.end_at ? 1 : -1));
   const empty = {
+    all: "New campaigns are on the way.",
     live: "No live campaigns here right now. Check Upcoming for what's next.",
     soon: "Nothing scheduled yet. New campaigns show up here before they open.",
     ended: "No ended campaigns yet.",

@@ -677,3 +677,5 @@ dialog.submit-dlg #link-form > p:first-child { position: relative; }
 .tier-tag { width: fit-content; align-self: flex-start; display: inline-block; margin-bottom: 8px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(134,198,51,.5); background: rgba(134,198,51,.12); color: var(--green); font-size: .8rem; font-weight: 600; }
 .q-hero .tier-tag { margin-bottom: 12px; }
 .coming-soon { margin-top: 22px; font-family: "Chakra Petch", system-ui, sans-serif; font-weight: 700; font-size: clamp(2.4rem, 7vw, 4rem); line-height: 1; color: var(--green); letter-spacing: .02em; text-transform: uppercase; }
+.ticket.is-soon { cursor: default; }
+.ticket.is-soon .ticket-cover img { filter: saturate(.7); }

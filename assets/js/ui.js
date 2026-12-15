@@ -229,7 +229,7 @@ export function ticketHTML(q, opts = {}) {
   const more = sum.cash && sum.items.length ? `+ ${sum.items.length} gadget prize${sum.items.length === 1 ? "" : "s"}` : "";
   const when = cs ? "Coming soon" : st === "live" ? "Ends " + fmtDate(q.end_at) : st === "soon" ? "Opens " + fmtDate(q.start_at) : "Ended " + fmtDate(q.end_at);
   const cover = coverFor(q);
-  return `<a class="ticket" href="quest.html?q=${encodeURIComponent(q.slug)}" style="--brand:${esc(q.brand?.color || "#86C633")}">
+  return `<${cs ? 'div class="ticket is-soon" aria-disabled="true"' : `a class="ticket" href="quest.html?q=${encodeURIComponent(q.slug)}"`} style="--brand:${esc(q.brand?.color || "#86C633")}">
     <div class="ticket-cover">
       ${cover ? `<img src="${esc(cover)}" alt="${esc((q.brand?.name || "") + " campaign")}" loading="lazy">` : `<span class="cover-fallback">${esc(q.brand?.name || "")}</span>`}
       <span class="ticket-brand">${brandDot(q.brand)}${esc(q.brand?.name || "")}</span>
@@ -249,5 +249,5 @@ export function ticketHTML(q, opts = {}) {
         ${opts.joined ? '<span class="you">You joined</span>' : ""}
       </div>
     </div>
-  </a>`;
+  </${cs ? "div" : "a"}>`;
 }
