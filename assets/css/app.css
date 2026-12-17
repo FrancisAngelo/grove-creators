@@ -683,3 +683,52 @@ dialog.submit-dlg #link-form > p:first-child { position: relative; }
 .spark { display: block; width: 100%; height: 28px; overflow: visible; }
 .spark-line { fill: none; stroke: #86C633; stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .spark-area { fill: rgba(134, 198, 51, 0.14); stroke: none; }
+
+/* notification bell */
+.bell-wrap { position: relative; }
+.bell { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.bell:hover, .bell[aria-expanded="true"] { border-color: rgba(134, 198, 51, 0.6); }
+.bell-count { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #86C633; color: #0f1a05; font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center; }
+.bell-panel { position: absolute; right: 0; top: calc(100% + 10px); width: min(360px, calc(100vw - 32px)); max-height: 70vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, .45); z-index: 60; }
+.bell-head { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.bell-list { list-style: none; margin: 0; padding: 0; }
+.bell-list li + li { border-top: 1px solid var(--line); }
+.bell-list a, .bell-list li > div { display: flex; gap: 10px; padding: 12px 16px; color: var(--ink); text-decoration: none; }
+.bell-list a:hover { background: rgba(255, 255, 255, .04); }
+.bell-dot { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: #86C633; }
+.bell-dot.read { background: transparent; }
+.bell-txt { display: flex; flex-direction: column; gap: 3px; font-size: .9rem; }
+.bell-txt span { color: var(--muted, #b5b5b5); }
+@media (max-width: 760px) { .bell-wrap { margin-left: auto; } .bell-panel { position: fixed; right: 16px; top: calc(var(--hdr, 64px) + 6px); } }
+
+/* creator application */
+.apply-page { max-width: 760px; padding: 48px 0 72px; }
+.apply-hero h1 { font-size: clamp(2rem, 5vw, 2.8rem); margin: 14px 0 10px; }
+.apply-hero .tier-tag { margin-bottom: 0; }
+.apply-points { margin: 16px 0 0; padding-left: 20px; color: var(--ink-2, #d0d0d0); display: grid; gap: 4px; }
+.apply-status { margin-top: 24px; border-color: rgba(134, 198, 51, 0.5); }
+.apply-status > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 6px; }
+.apply-form { margin-top: 24px; }
+.apply-form h2 { font-size: 1.15rem; margin: 26px 0 12px; }
+.apply-form h2:first-child { margin-top: 0; }
+.apply-form fieldset { border: 0; padding: 0; min-width: 0; }
+.apply-form legend { font-weight: 700; font-size: .92rem; margin-bottom: 8px; padding: 0; }
+.apply-accts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.apply-accts .acct label { display: flex; align-items: center; gap: 6px; }
+.pill-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill-check { position: relative; }
+.pill-check input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.pill-check span { display: inline-block; padding: 7px 13px; border: 1.5px solid var(--line); border-radius: 999px; font-size: .88rem; }
+.pill-check input:checked + span { border-color: #86C633; background: rgba(134, 198, 51, .15); color: #c8ec95; }
+.pill-check input:focus-visible + span { outline: 2px solid #86C633; outline-offset: 2px; }
+.pill-check input:disabled + span { opacity: .4; }
+.apply-agree { display: grid; gap: 10px; margin: 8px 0 18px; }
+.apply-agree .check { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; }
+.apply-agree .check input { margin-top: 3px; accent-color: #86C633; }
+@media (max-width: 640px) { .apply-accts { grid-template-columns: 1fr; } }
+.tier-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; border: 1px solid; }
+.tier-nano { color: #c8ec95; border-color: rgba(134, 198, 51, .55); background: rgba(134, 198, 51, .12); }
+.tier-micro { color: #9fd8ff; border-color: rgba(80, 170, 240, .55); background: rgba(80, 170, 240, .12); }
+.tier-macro { color: #ffd27a; border-color: rgba(240, 180, 60, .6); background: rgba(240, 180, 60, .12); }
+.me-badge { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; }
+@media (max-width: 760px) { .user-chip .small { display: none; } .topbar .logo-sub { display: none; } }

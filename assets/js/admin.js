@@ -1,7 +1,7 @@
-import { admin, isAdmin, adminListed, mfaState, mfaEnroll, mfaVerify, questChat, normHandle, normLink, SOCIALS, questStatus, rewardsSummary, payouts, PLATFORMS, DEMO, resetDemo, signInWithPassword, signOut } from "./api.js?v=s2";
+import { admin, isAdmin, adminListed, mfaState, mfaEnroll, mfaVerify, questChat, normHandle, normLink, SOCIALS, questStatus, rewardsSummary, payouts, PLATFORMS, DEMO, resetDemo, TIERS, tierOf, signInWithPassword, signOut } from "./api.js?v=s2";
 import { TIMEZONE } from "./config.js?v=s2";
 import { columnChart, lineChart, barList, compactNum, PLATFORM_COLORS, SINGLE } from "./charts.js?v=s2";
-import { $, $$, esc, safeUrl, num, money, compact, fmtDate, fmtWhen, mountHeader, toast, REWARD_TYPES, rankLabel, rewardHeadline } from "./ui.js?v=s2";
+import { $, $$, esc, safeUrl, num, money, compact, fmtDate, fmtWhen, mountHeader, toast, badgeHTML, REWARD_TYPES, rankLabel, rewardHeadline } from "./ui.js?v=s2";
 
 const METRICS = ["views", "likes", "comments", "shares", "saves"];
 // Numbers that don't look like real engagement (bought likes, pods, bots)
@@ -17,7 +17,7 @@ function oddEng(list) {
   return [...out];
 }
 const engTotal = (list) => (list || []).reduce((a, e) => a + METRICS.reduce((x, k) => x + (Number(e[k]) || 0), 0), 0);
-const TABS = [["overview", "Overview"], ["insights", "What's working"], ["review", "Review videos"], ["import", "Import posts"], ["quests", "Campaigns"], ["engagement", "Engagement"], ["traffic", "Traffic"], ["signups", "Sign-ups"], ["payouts", "Payouts"], ["brands", "Brands"], ["creators", "Creators"], ["team", "Team"]];
+const TABS = [["overview", "Overview"], ["insights", "What's working"], ["review", "Review videos"], ["import", "Import posts"], ["quests", "Campaigns"], ["engagement", "Engagement"], ["traffic", "Traffic"], ["signups", "Sign-ups"], ["pool", "Creator pool"], ["notify", "Announcements"], ["payouts", "Payouts"], ["brands", "Brands"], ["creators", "Creators"], ["team", "Team"]];
 let S = { tab: "overview", brands: [], quests: [], subs: [], creators: [], joins: [], links: [], editQuest: null, review: { quest: "", status: "pending", q: "", ads: false }, engQuest: "", payQuest: "", sigQuest: "", ov: { period: "week", quest: "", brand: "", metric: "engagement" }, events: null };
 const linkRow = (questId, userId) => S.links.find((l) => l.quest_id === questId && l.user_id === userId) || { clicks: 0, signups: 0, purchases: 0, ref_code: "" };
 const questSignups = (questId) => S.links.filter((l) => l.quest_id === questId).reduce((a, l) => a + Number(l.signups || 0), 0);
@@ -92,7 +92,7 @@ function show(tab) {
   S.tab = TABS.some(([k]) => k === tab) ? tab : "overview";
   $$(".a-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === S.tab));
   try { history.replaceState(null, "", "#" + S.tab); } catch (e) {}
-  ({ overview, insights, review, import: importTab, quests, engagement, traffic, signups, payoutsTab, brands, creators, team })[S.tab === "payouts" ? "payoutsTab" : S.tab]();
+  ({ overview, insights, review, import: importTab, quests, engagement, traffic, signups, pool, notify, payoutsTab, brands, creators, team })[S.tab === "payouts" ? "payoutsTab" : S.tab]();
 }
 const questName = (id) => (S.quests.find((q) => q.id === id) || {}).title || "Unknown campaign";
 const qOptions = (sel, all) => (all ? `<option value="">All campaigns</option>` : "") + S.quests.map((q) => `<option value="${esc(q.id)}" ${q.id === sel ? "selected" : ""}>${esc(q.brand?.name || "")}: ${esc(q.title)}${q.published ? "" : " (draft)"}</option>`).join("");
@@ -1011,3 +1011,103 @@ async function team() {
   });
 }
 main();
+
+
+/* Creator pool: everyone who sent the Grove Creator Application */
+const POOL_STATUS = { new: "New", in_pool: "In pool", contacted: "Contacted", not_a_fit: "Not a fit" };
+async function pool() {
+  $("#panel").innerHTML = `<section class="card"><h2>Creator pool</h2><p class="muted">Loading…</p></section>`;
+  let apps = [];
+  try { apps = await admin.applications(); } catch (e) { $("#panel").innerHTML = `<section class="card"><h2>Creator pool</h2><p class="msg err">Couldn't load applications. ${esc(e.message)}. If this is the first time, run supabase/applications.sql.</p></section>`; return; }
+  S.pool = apps; S.poolF ||= { tier: "", status: "", q: "", verified: "" };
+  const F = S.poolF, tierOfA = (a) => tierOf(a.verified_followers ?? a.followers);
+  const counts = { nano: 0, micro: 0, macro: 0 }; apps.forEach((a) => { const t = tierOfA(a); if (t) counts[t]++; });
+  const list = apps.filter((a) => (!F.tier || tierOfA(a) === F.tier) && (!F.status || a.status === F.status) && (!F.verified || (F.verified === "yes") === !!a.verified_at)
+    && (!F.q || [a.full_name, a.location, a.profile.email, (a.niches || []).join(" "), (a.languages || []).join(" ")].join(" ").toLowerCase().includes(F.q.toLowerCase())));
+  const pf = (k) => (PLATFORMS.find(([x]) => x === k) || [k, k])[1];
+  const accts = (a) => Object.entries(a.accounts || {}).filter(([, u]) => safeUrl(u)).map(([k, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(pf(k))}</a>`).join(" · ") || '<span class="faint">–</span>';
+  $("#panel").innerHTML = `<section class="card"><h2>Creator pool</h2>
+    <p class="hint">Creators who applied to be contacted for paid offers. The badge comes from the follower count they entered; it gets a tick once someone opens their links and confirms it.</p>
+    <div class="tiles" style="margin-top:14px">
+      <div class="tile"><div class="l">Applications</div><div class="v">${num(apps.length)}</div><div class="faint small">${num(apps.filter((a) => a.verified_at).length)} checked</div></div>
+      ${["nano", "micro", "macro"].map((t) => `<div class="tile"><div class="l">${TIERS[t]}s</div><div class="v">${num(counts[t])}</div></div>`).join("")}
+    </div>
+    <div class="toolbar" style="margin-top:14px">
+      <input id="pl-q" class="input" placeholder="Search name, place, niche, language" value="${esc(F.q)}" style="max-width:260px">
+      <select id="pl-tier"><option value="">All sizes</option>${["nano", "micro", "macro"].map((t) => `<option value="${t}" ${F.tier === t ? "selected" : ""}>${TIERS[t]}</option>`).join("")}</select>
+      <select id="pl-status"><option value="">Any status</option>${Object.entries(POOL_STATUS).map(([k, l]) => `<option value="${k}" ${F.status === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <select id="pl-ver"><option value="">Checked or not</option><option value="yes" ${F.verified === "yes" ? "selected" : ""}>Followers checked</option><option value="no" ${F.verified === "no" ? "selected" : ""}>Not checked yet</option></select>
+      <span class="grow"></span><button class="btn btn-ghost btn-sm" id="pl-csv" type="button">Download CSV</button>
+    </div>
+    ${list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Creator</th><th>Size</th><th class="r">Followers</th><th>Accounts</th><th>Niche</th><th>Rate</th><th>Status</th><th></th></tr></thead><tbody>
+      ${list.map((a) => `<tr><td><b>${esc(a.full_name)}</b><div class="faint small">${esc(a.profile.email || "")}${a.location ? " · " + esc(a.location) : ""}</div></td>
+        <td>${badgeHTML(tierOfA(a), !!a.verified_at) || '<span class="faint small">Under 1K</span>'}</td>
+        <td class="r">${num(a.followers)}${a.verified_followers != null && a.verified_followers !== a.followers ? `<div class="small" style="color:#ffd27a">checked: ${num(a.verified_followers)}</div>` : ""}<div class="faint small">${esc(pf(a.main_platform))} · ${esc(a.avg_views || "")} views</div></td>
+        <td class="small">${accts(a)}</td><td class="small">${esc((a.niches || []).join(", "))}<div class="faint">${esc((a.languages || []).join(", "))}</div></td>
+        <td class="small">${esc(a.rate || "–")}${a.paid_ads ? `<div class="faint">Ads: ${esc(a.paid_ads)}</div>` : ""}</td>
+        <td><select data-pl-status="${esc(a.user_id)}" aria-label="Status for ${esc(a.full_name)}">${Object.entries(POOL_STATUS).map(([k, l]) => `<option value="${k}" ${a.status === k ? "selected" : ""}>${l}</option>`).join("")}</select></td>
+        <td><button class="btn btn-ghost btn-sm" type="button" data-pl-open="${esc(a.user_id)}">Details</button></td></tr>`).join("")}
+    </tbody></table></div>` : `<p class="muted" style="margin-top:12px">${apps.length ? "No one matches these filters." : "No applications yet. Share grovecreators.vercel.app/apply.html to start the pool."}</p>`}
+  </section><div id="pl-detail"></div>`;
+  const re = () => pool();
+  $("#pl-q").addEventListener("change", (e) => { F.q = e.target.value.trim(); re(); });
+  [["#pl-tier", "tier"], ["#pl-status", "status"], ["#pl-ver", "verified"]].forEach(([id, k]) => $(id).addEventListener("change", (e) => { F[k] = e.target.value; re(); }));
+  $("#pl-csv").onclick = () => csv([["Name", "Email", "Phone", "Location", "Size", "Followers", "Checked followers", "Main platform", "Avg views", "Accounts", "Niches", "Languages", "Rate", "Paid ads", "Brands", "Samples", "Status", "Applied"],
+    ...list.map((a) => [a.full_name, a.profile.email || "", a.phone || "", a.location || "", TIERS[tierOfA(a)] || "", a.followers, a.verified_followers ?? "", a.main_platform, a.avg_views || "", Object.values(a.accounts || {}).join(" "), (a.niches || []).join("; "), (a.languages || []).join("; "), a.rate || "", a.paid_ads || "", a.brand_deals || "", (a.samples || []).join(" "), POOL_STATUS[a.status], a.created_at])], "grove-creator-pool.csv");
+  $$("[data-pl-status]").forEach((sel) => sel.addEventListener("change", async () => {
+    try { await admin.updateApplication(sel.dataset.plStatus, { status: sel.value }); toast("Status saved"); const a = S.pool.find((x) => x.user_id === sel.dataset.plStatus); if (a) a.status = sel.value; } catch (e) { toast("Couldn't save: " + e.message); }
+  }));
+  $$("[data-pl-open]").forEach((b) => b.addEventListener("click", () => poolDetail(S.pool.find((x) => x.user_id === b.dataset.plOpen))));
+}
+function poolDetail(a) {
+  const box = $("#pl-detail");
+  box.innerHTML = `<section class="card"><h2>${esc(a.full_name)} ${badgeHTML(tierOf(a.verified_followers ?? a.followers), !!a.verified_at)}</h2>
+    <p class="muted small">${esc(a.profile.email || "")}${a.phone ? " · " + esc(a.phone) : ""}${a.location ? " · " + esc(a.location) : ""} · applied ${esc(fmtDate(a.created_at))}</p>
+    <div class="row2" style="margin-top:12px">
+      <div><b class="small">Accounts</b><ul class="small" style="margin:6px 0 0;padding-left:18px">${Object.entries(a.accounts || {}).filter(([, u]) => safeUrl(u)).map(([k, u]) => `<li>${esc(k)}: <a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\//, ""))}</a></li>`).join("")}</ul></div>
+      <div><b class="small">Best videos</b><ul class="small" style="margin:6px 0 0;padding-left:18px">${(a.samples || []).filter(safeUrl).map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\//, "").slice(0, 60))}</a></li>`).join("")}</ul></div>
+    </div>
+    ${a.brand_deals ? `<p class="small" style="margin-top:10px"><b>Brands:</b> ${esc(a.brand_deals)}</p>` : ""}
+    ${a.pitch ? `<p class="small" style="margin-top:6px"><b>About their content:</b> ${esc(a.pitch)}</p>` : ""}
+    <h3 style="margin-top:18px;font-size:1rem">Check their followers</h3>
+    <p class="hint">Open their main account, then enter the follower count you see. The badge follows the checked number.</p>
+    <div class="row2"><div class="field"><label for="pl-vf">Followers you saw</label><input id="pl-vf" type="number" min="0" value="${esc(a.verified_followers ?? a.followers)}"></div>
+      <div class="field"><label for="pl-note">Note (only admins see it)</label><input id="pl-note" maxlength="500" value="${esc(a.admin_note || "")}"></div></div>
+    <div class="toolbar"><button class="btn btn-sm" type="button" id="pl-verify">Save as checked</button>${a.verified_at ? '<button class="btn btn-ghost btn-sm" type="button" id="pl-unverify">Remove check</button>' : ""}</div>
+  </section>`;
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
+  $("#pl-verify").onclick = async () => {
+    const n = Math.round(Number($("#pl-vf").value));
+    if (!(n >= 0)) { toast("Enter a follower count."); return; }
+    try { await admin.updateApplication(a.user_id, { verified_followers: n, verified_at: new Date().toISOString(), admin_note: $("#pl-note").value.trim() || null, status: a.status === "new" ? "in_pool" : a.status }); toast("Saved as checked"); pool(); } catch (e) { toast("Couldn't save: " + e.message); }
+  };
+  const un = $("#pl-unverify"); if (un) un.onclick = async () => { try { await admin.updateApplication(a.user_id, { verified_followers: null, verified_at: null }); toast("Check removed"); pool(); } catch (e) { toast("Couldn't save: " + e.message); } };
+}
+
+/* Announcements: show up in every creator's notification bell */
+async function notify() {
+  $("#panel").innerHTML = `<section class="card"><h2>Announcements</h2><p class="muted">Loading…</p></section>`;
+  let list = [];
+  try { list = await admin.notifications(); } catch (e) { $("#panel").innerHTML = `<section class="card"><h2>Announcements</h2><p class="msg err">Couldn't load. ${esc(e.message)}. If this is the first time, run supabase/applications.sql.</p></section>`; return; }
+  const pages = [["", "No link"], ["apply.html", "Creator application"], ["index.html#quests", "Campaign list"], ["me.html", "My campaigns"], ...S.quests.filter((q) => q.published).map((q) => ["quest.html?q=" + q.slug, "Campaign: " + q.title])];
+  $("#panel").innerHTML = `<section class="card"><h2>Send an announcement</h2>
+    <p class="hint">It appears in the bell at the top of the site for every signed-in creator, with a dot until they open it. Keep it short.</p>
+    <form id="nt-form" style="margin-top:10px">
+      <div class="field"><label for="nt-title">Title</label><input id="nt-title" required maxlength="120" placeholder="New campaign: Show us how Onnit helps your day"></div>
+      <div class="field"><label for="nt-body">Message</label><textarea id="nt-body" maxlength="1000" rows="3" placeholder="What changed, and what creators should do"></textarea></div>
+      <div class="row2">
+        <div class="field"><label for="nt-kind">Type</label><select id="nt-kind"><option value="announcement">Announcement</option><option value="update">Update or change</option><option value="campaign">New campaign</option></select></div>
+        <div class="field"><label for="nt-link">Opens</label><select id="nt-link">${pages.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></div>
+      </div>
+      <button class="btn btn-sm" type="submit">Send to all creators</button>
+    </form></section>
+  <section class="card"><h2>Sent</h2>${list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Title</th><th>Type</th><th>To</th><th>Sent</th><th></th></tr></thead><tbody>
+    ${list.map((n) => `<tr><td><b>${esc(n.title)}</b>${n.body ? `<div class="faint small">${esc(n.body.slice(0, 140))}</div>` : ""}</td><td class="small">${esc(n.kind)}</td><td class="small">${n.user_id ? "One creator" : "Everyone"}</td><td class="faint small">${esc(fmtWhen ? fmtWhen(n.created_at) : fmtDate(n.created_at))}</td><td><button class="btn btn-ghost btn-sm" type="button" data-nt-del="${esc(n.id)}">Delete</button></td></tr>`).join("")}
+  </tbody></table></div>` : '<p class="muted">Nothing sent yet.</p>'}</section>`;
+  $("#nt-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const title = $("#nt-title").value.trim(); if (title.length < 2) { toast("Add a title."); return; }
+    try { await admin.notify({ title, body: $("#nt-body").value.trim(), kind: $("#nt-kind").value, link: $("#nt-link").value || null }); toast("Sent to all creators"); notify(); } catch (x) { toast("Couldn't send: " + x.message); }
+  });
+  $$("[data-nt-del]").forEach((b) => b.addEventListener("click", async () => { try { await admin.deleteNotification(b.dataset.ntDel); toast("Deleted"); notify(); } catch (x) { toast("Couldn't delete: " + x.message); } }));
+}

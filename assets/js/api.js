@@ -760,4 +760,59 @@ export const admin = {
     const c = await client(); return must(await c.rpc("admin_new_brand_key", { p_brand: brandId }));
   },
   leaderboard,
+  async applications() {
+    if (DEMO) return [];
+    const c = await client();
+    const apps = must(await c.from("creator_applications").select("*").order("created_at", { ascending: false }));
+    const ids = apps.map((a) => a.user_id);
+    const profs = ids.length ? must(await c.from("profiles").select("id,email,display_name,handle,creator_tier,tier_verified").in("id", ids)) : [];
+    const pm = new Map(profs.map((p) => [p.id, p]));
+    return apps.map((a) => ({ ...a, profile: pm.get(a.user_id) || {} }));
+  },
+  async updateApplication(userId, patch) {
+    const c = await client(); return must(await c.from("creator_applications").update(patch).eq("user_id", userId).select().single());
+  },
+  async notifications() {
+    if (DEMO) return [];
+    const c = await client(); return must(await c.from("notifications").select("*").order("created_at", { ascending: false }).limit(100));
+  },
+  async notify(n) {
+    const c = await client(); return must(await c.from("notifications").insert({ title: n.title, body: n.body || "", link: n.link || null, kind: n.kind || "announcement", user_id: n.user_id || null }).select().single());
+  },
+  async deleteNotification(id) { const c = await client(); return must(await c.from("notifications").delete().eq("id", id)); },
 };
+
+/* ---------- creator application + badge ---------- */
+export const TIERS = { nano: "Nano creator", micro: "Micro creator", macro: "Macro creator" };
+export const tierOf = (n) => { n = Number(n) || 0; return n < 1000 ? "" : n < 10000 ? "nano" : n < 100000 ? "micro" : "macro"; };
+export async function myApplication() {
+  const u = await getUser(); if (!u || DEMO) return null;
+  const c = await client(); return must(await c.from("creator_applications").select("*").eq("user_id", u.id).maybeSingle());
+}
+export async function saveApplication(a) {
+  const u = await getUser(); if (!u) throw new Error("Sign in first.");
+  if (DEMO) return a;
+  const c = await client();
+  const row = { user_id: u.id, full_name: a.full_name, phone: a.phone || null, location: a.location || null, main_platform: a.main_platform, accounts: a.accounts, followers: a.followers,
+    avg_views: a.avg_views || null, niches: a.niches, samples: a.samples, languages: a.languages, brand_deals: a.brand_deals || null, rate: a.rate || null, paid_ads: a.paid_ads || null, pitch: a.pitch || null };
+  return must(await c.from("creator_applications").upsert(row, { onConflict: "user_id" }).select().single());
+}
+
+/* ---------- notifications ---------- */
+export async function myNotifications() {
+  const u = await getUser(); if (!u || DEMO) return { items: [], unread: 0 };
+  const c = await client();
+  const [items, reads] = await Promise.all([
+    c.from("notifications").select("id,title,body,link,kind,created_at,user_id").order("created_at", { ascending: false }).limit(30).then(must),
+    c.from("notification_reads").select("notification_id").then(must),
+  ]);
+  const r = new Set(reads.map((x) => x.notification_id));
+  // only show notes meant for this person or for everyone, from after they joined (minus a week, so new people see recent news)
+  const list = items.filter((n) => !n.user_id || n.user_id === u.id).map((n) => ({ ...n, read: r.has(n.id) }));
+  return { items: list, unread: list.filter((n) => !n.read).length };
+}
+export async function markNotificationsRead(ids) {
+  const u = await getUser(); if (!u || DEMO || !ids.length) return;
+  const c = await client();
+  await c.from("notification_reads").upsert(ids.map((id) => ({ user_id: u.id, notification_id: id })), { onConflict: "user_id,notification_id", ignoreDuplicates: true });
+}

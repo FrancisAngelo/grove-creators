@@ -1,5 +1,5 @@
 // Shared UI helpers: header, sign-in dialog, formatting
-import { noteVisit, DEMO, getUser, sendMagicLink, signOut, onAuth, isAdmin, rewardsSummary, emailSignIn, emailSignUp, sendPasswordReset, updatePassword, onPasswordRecovery } from "./api.js?v=s2";
+import { noteVisit, DEMO, getUser, sendMagicLink, signOut, onAuth, isAdmin, rewardsSummary, emailSignIn, emailSignUp, sendPasswordReset, updatePassword, onPasswordRecovery, myNotifications, markNotificationsRead, TIERS } from "./api.js?v=s2";
 import { CURRENCY, TIMEZONE } from "./config.js?v=s2";
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -84,6 +84,13 @@ export function topReward(rewards) {
   return { label: "Rewards", value: "See campaign" };
 }
 
+/* creator size badge (Nano / Micro / Macro), with a tick once the Grove team has checked it */
+export function badgeHTML(tier, verified) {
+  if (!tier) return "";
+  return `<span class="tier-badge tier-${esc(tier)}" title="${verified ? "Follower count checked by the Grove team" : "Based on the follower count you entered. The Grove team checks it."}">${esc(TIERS[tier] || tier)}${verified ? ' <svg viewBox="0 0 16 16" width="12" height="12" aria-label="verified"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ""}</span>`;
+}
+
+
 /* ---------- header + sign-in ---------- */
 
 export async function mountHeader(active) {
@@ -101,15 +108,47 @@ export async function mountHeader(active) {
         <a href="index.html#faq">FAQ</a>
         ${admin ? '<a href="admin.html">Admin</a>' : ""}
       </nav>
+      ${user ? `<div class="bell-wrap"><button class="bell" type="button" id="bell" aria-label="Notifications" aria-expanded="false" aria-controls="bell-panel"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="bell-count" hidden></span></button><div class="bell-panel" id="bell-panel" hidden></div></div>` : ""}
       ${user ? `<a class="user-chip" href="me.html" title="My campaigns"><span class="avatar">${esc(initials(user.email))}</span><span class="small">My campaigns</span></a>`
              : '<button class="btn btn-sm" type="button" data-signin>Sign in</button>'}
     </div></header>`;
   ensureDialog();
+  if (user) mountBell();
   const setH = () => document.documentElement.style.setProperty("--hdr", host.offsetHeight + "px");
   setH(); addEventListener("resize", setH);
   // say clearly that sign-in worked (on some pages only the header changes)
   try { const h = sessionStorage.getItem("grove_hello"); if (h && user) { sessionStorage.removeItem("grove_hello"); setTimeout(() => toast(h === "new" ? "Welcome to Grove Creators! Your account is ready." : "You're signed in."), 300); } } catch (e) {}
   return user;
+}
+/* Notification bell: announcements and updates from the Grove team */
+async function mountBell() {
+  const btn = $("#bell"), panel = $("#bell-panel"), count = $(".bell-count");
+  let data = { items: [], unread: 0 };
+  try { data = await myNotifications(); } catch (e) { return; }
+  const paint = () => {
+    count.hidden = !data.unread; count.textContent = data.unread > 9 ? "9+" : data.unread;
+    btn.setAttribute("aria-label", data.unread ? `Notifications, ${data.unread} new` : "Notifications");
+    panel.innerHTML = `<div class="bell-head"><b>Notifications</b></div>` + (data.items.length
+      ? `<ul class="bell-list">${data.items.map((n) => {
+          const href = n.link && (/^https:\/\//.test(n.link) || /^[a-z0-9_\/-]+\.html/i.test(n.link.replace(/^\//, ""))) ? n.link : "";
+          const inner = `<span class="bell-dot${n.read ? " read" : ""}" aria-hidden="true"></span><span class="bell-txt"><b>${esc(n.title)}</b>${n.body ? `<span>${esc(n.body)}</span>` : ""}<time class="faint small">${esc(fmtDate(n.created_at))}</time></span>`;
+          return `<li>${href ? `<a href="${esc(href)}"${/^https/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${inner}</a>` : `<div>${inner}</div>`}</li>`;
+        }).join("")}</ul>`
+      : `<p class="muted small" style="padding:14px 16px">No notifications yet. Updates and announcements will show up here.</p>`);
+  };
+  paint();
+  const close = () => { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = panel.hidden; panel.hidden = !open; btn.setAttribute("aria-expanded", String(open));
+    if (open && data.unread) {
+      const ids = data.items.filter((n) => !n.read).map((n) => n.id);
+      markNotificationsRead(ids).catch(() => {});
+      setTimeout(() => { data.items.forEach((n) => (n.read = true)); data.unread = 0; count.hidden = true; btn.setAttribute("aria-label", "Notifications"); }, 1500);
+    }
+  });
+  document.addEventListener("click", (e) => { if (!panel.hidden && !e.target.closest(".bell-wrap")) close(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) { close(); btn.focus(); } });
 }
 /* If a page is still "Loading…" after a while (slow connection or a blocked script), say so and offer a retry */
 setTimeout(() => {

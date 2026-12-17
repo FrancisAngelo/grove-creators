@@ -39,6 +39,20 @@ function renderChips(brands) {
     used.map((b) => `<button class="chip" type="button" data-b="${esc(b.id)}" aria-pressed="false" style="--brand:${esc(b.color)}">${brandDot(b).replace('class="brand-dot"', `class="brand-dot" style="background:${esc(b.color)}"`)}${esc(b.name)}</button>`).join("");
   $$("#brand-chips .chip").forEach((c) => c.addEventListener("click", () => { BRAND = c.dataset.b; $$("#brand-chips .chip").forEach((x) => x.setAttribute("aria-pressed", x === c)); render(); }));
 }
+const APPLY_CARD = `<a class="ticket ticket-apply" href="apply.html" style="--brand:#86C633">
+    <div class="ticket-cover">
+      <img src="assets/img/apply-cover.svg" alt="Grove creator pool" loading="lazy">
+      <span class="ticket-brand"><span class="brand-dot" style="background:#1a2a0c;padding:3px"><img src="assets/img/logo.svg" alt=""></span>Grove</span>
+      <span class="status-tag live"><i class="dot"></i>Open now</span>
+      <div class="ticket-prize"><span class="stub-label">For</span><span class="stub-value">Paid brand offers</span></div>
+    </div>
+    <div class="ticket-main">
+      <span class="tier-tag">Nano · Micro · Macro creators</span>
+      <h3>Grove Creator Application</h3>
+      <p class="ticket-sum">Apply once to join our creator pool. When a brand has a paid, upfront offer, we reach out to the creators who fit.</p>
+      <div class="ticket-meta"><span>Always open</span><span class="you">Apply</span></div>
+    </div>
+  </a>`;
 const ORDER = { live: 0, soon: 1, ended: 2 };
 function render() {
   const list = QUESTS
@@ -52,7 +66,9 @@ function render() {
     ended: "No ended campaigns yet.",
     joined: "You haven't joined a campaign yet. Pick one from Live to get started.",
   }[FILTER];
-  $("#quest-grid").innerHTML = list.length ? list.map((q) => ticketHTML(q, { status: questStatus(q), joined: JOINED.has(q.id) })).join("")
+  // the creator-pool application sits first wherever open things are listed
+  const pool = ["all", "live"].includes(FILTER) && !BRAND ? APPLY_CARD : "";
+  $("#quest-grid").innerHTML = list.length || pool ? pool + list.map((q) => ticketHTML(q, { status: questStatus(q), joined: JOINED.has(q.id) })).join("")
     : `<div class="empty">${esc(empty)}${FILTER === "joined" ? '<br><button class="btn btn-sm" type="button" data-show-live>See live campaigns</button>' : ""}</div>`;
   const b = $("[data-show-live]"); if (b) b.addEventListener("click", () => $('.seg button[data-f="live"]').click());
 }
