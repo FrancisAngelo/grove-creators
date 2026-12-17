@@ -692,7 +692,8 @@ function engagement() {
 async function traffic() {
   $("#panel").innerHTML = `<section class="card"><h2>Traffic from your links</h2><p class="muted">Loading…</p></section>`;
   let rows = [];
-  try { rows = await admin.traffic(); } catch (e) { $("#panel").innerHTML = `<section class="card"><h2>Traffic from your links</h2><p class="msg err">Couldn't load traffic. ${esc(e.message)}</p></section>`; return; }
+  let daily = [];
+  try { [rows, daily] = await Promise.all([admin.traffic(), admin.trafficDaily(30).catch(() => [])]); } catch (e) { $("#panel").innerHTML = `<section class="card"><h2>Traffic from your links</h2><p class="msg err">Couldn't load traffic. ${esc(e.message)}</p></section>`; return; }
   const tot = rows.reduce((a, r) => ({ v: a.v + Number(r.visitors), s: a.s + Number(r.signups), j: a.j + Number(r.joined), x: a.x + Number(r.submitted) }), { v: 0, s: 0, j: 0, x: 0 });
   const pct = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "–");
   const camps = S.quests.filter((q) => q.published);
@@ -706,6 +707,20 @@ async function traffic() {
     return u.href;
   };
   rows.forEach((r) => (r.link = linkOf(r)));
+  // 30-day daily series per link, for the small trend line in each row
+  const DAYS = 30, dayKey = (d) => new Date(new Date(d).getTime() + 8 * 36e5).toISOString().slice(0, 10);
+  const today = Date.now(), keys = Array.from({ length: DAYS }, (_, i) => dayKey(today - (DAYS - 1 - i) * 864e5));
+  const series = {};
+  daily.forEach((v) => { const k = [v.source || "", v.medium || "", v.campaign || ""].join("|"); (series[k] ||= {})[dayKey(v.visited_at)] = ((series[k] ||= {})[dayKey(v.visited_at)] || 0) + 1; });
+  const spark = (r) => {
+    const m = series[[r.source || "", r.medium || "", r.campaign || ""].join("|")];
+    if (!m) return '<span class="faint small">–</span>';
+    const ys = keys.map((k) => m[k] || 0), max = Math.max(1, ...ys), W = 120, H = 28;
+    const pts = ys.map((y, i) => [(i / (DAYS - 1)) * W, H - 2 - (y / max) * (H - 4)]);
+    const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+    const tip = "Last 30 days: " + ys.reduce((a, b) => a + b, 0) + " clicks, peak " + max + " on " + fmtDate(keys[ys.indexOf(max)]);
+    return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(tip)}"><title>${esc(tip)}</title><path class="spark-area" d="${line} L${W} ${H} L0 ${H} Z"/><path class="spark-line" d="${line}"/></svg>`;
+  };
   const linkCell = (r) => r.link ? `<button class="lk-cell" type="button" data-copy-url="${esc(r.link)}" title="Click to copy"><span>${esc(r.link.replace(/^https?:\/\//, ""))}</span><b>Copy</b></button>` : `<span class="faint small">${r.medium === "creator" ? "Creator's own link (see Sign-ups)" : "–"}</span>`;
   $("#panel").innerHTML = `
   <section class="card"><h2>Traffic from your links</h2>
@@ -716,8 +731,8 @@ async function traffic() {
       <div class="tile"><div class="l">Joined a campaign</div><div class="v">${num(tot.j)}</div></div>
       <div class="tile"><div class="l">Sent a video</div><div class="v">${num(tot.x)}</div></div>
     </div>
-    ${rows.length ? `<div class="tbl-wrap" style="margin-top:16px"><table class="tbl"><thead><tr><th>Source</th><th>Medium</th><th>Campaign</th><th>Link</th><th class="r">Clicks</th><th class="r">Sign-ups</th><th class="r">Sign-up rate</th><th class="r">Joined</th><th class="r">Sent a video</th><th>Last click</th></tr></thead>
-      <tbody>${rows.map((r) => `<tr><td><b>${esc(r.source || "(none)")}</b></td><td>${esc(r.medium || "–")}</td><td class="faint">${esc(r.campaign || "–")}</td><td>${linkCell(r)}</td><td class="r">${num(r.visitors)}</td><td class="r">${num(r.signups)}</td><td class="r">${pct(Number(r.signups), Number(r.visitors))}</td><td class="r">${num(r.joined)}</td><td class="r">${num(r.submitted)}</td><td class="faint small">${r.last_visit ? esc(fmtDate(r.last_visit)) : "–"}</td></tr>`).join("")}</tbody></table></div>
+    ${rows.length ? `<div class="tbl-wrap" style="margin-top:16px"><table class="tbl"><thead><tr><th>Source</th><th>Medium</th><th>Campaign</th><th>Link</th><th class="r">Clicks</th><th>Last 30 days</th><th class="r">Sign-ups</th><th class="r">Sign-up rate</th><th class="r">Joined</th><th class="r">Sent a video</th><th>Last click</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr><td><b>${esc(r.source || "(none)")}</b></td><td>${esc(r.medium || "–")}</td><td class="faint">${esc(r.campaign || "–")}</td><td>${linkCell(r)}</td><td class="r">${num(r.visitors)}</td><td class="spark-cell">${spark(r)}</td><td class="r">${num(r.signups)}</td><td class="r">${pct(Number(r.signups), Number(r.visitors))}</td><td class="r">${num(r.joined)}</td><td class="r">${num(r.submitted)}</td><td class="faint small">${r.last_visit ? esc(fmtDate(r.last_visit)) : "–"}</td></tr>`).join("")}</tbody></table></div>
       <p style="margin-top:12px"><button class="btn btn-ghost btn-sm" type="button" id="tr-csv">Download CSV</button></p>`
       : `<p class="muted" style="margin-top:16px">No clicks yet. Share a link made below, and visits will show up here.</p>`}
   </section>

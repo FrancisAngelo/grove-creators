@@ -743,6 +743,14 @@ export const admin = {
     if (DEMO) return [{ source: "sher_community", medium: "community", campaign: "onnit_december_2026", visitors: 42, signups: 9, joined: 7, submitted: 3, last_visit: new Date().toISOString() }];
     const c = await client(); return must(await c.rpc("admin_traffic"));
   },
+  // Daily unique clicks per link for the last 30 days (admins can read site_visits directly)
+  async trafficDaily(days = 30) {
+    if (DEMO) return [];
+    const c = await client(), since = new Date(Date.now() - days * 864e5).toISOString();
+    const out = []; let from = 0;
+    for (;;) { const r = must(await c.from("site_visits").select("source,medium,campaign,visited_at").gte("visited_at", since).range(from, from + 999)); out.push(...r); if (r.length < 1000) break; from += 1000; }
+    return out;
+  },
   async brandKeyDates() {
     if (DEMO) return db().brands.map((b) => ({ brand_id: b.id, created_at: new Date().toISOString() }));
     const c = await client(); return must(await c.rpc("admin_brand_key_dates"));
