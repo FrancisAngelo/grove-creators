@@ -198,7 +198,8 @@ function renderDialog(mode) {
       ${m.pw ? `<div class="field"><label for="signin-pw">${mode === "reset" ? "New password" : "Password"}</label><div class="pw-wrap"><input id="signin-pw" type="password" autocomplete="${mode === "signin" ? "current-password" : "new-password"}" required minlength="8" aria-describedby="pw-hint" placeholder="${mode === "signin" ? "Your password" : "8+ characters, letters and a number"}"><button type="button" class="pw-toggle" aria-label="Show password">Show</button></div></div>` : ""}
       ${mode === "signup" || mode === "reset" ? `<p class="pw-hint" id="pw-hint">Use at least 8 characters, with letters and at least one number.</p>` : ""}
       ${mode === "signup" || mode === "reset" ? `<div class="field"><label for="signin-pw2">Confirm password</label><input id="signin-pw2" type="password" autocomplete="new-password" required placeholder="Type it again"></div>` : ""}
-      ${mode === "signup" ? `<label class="consent"><input type="checkbox" id="signin-consent" required><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms and payout rules</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>, and I'm 18 or older or have my parent's or guardian's permission.</span></label>` : ""}
+      ${mode === "signup" ? `<label class="consent"><input type="checkbox" id="signin-consent" required><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms and payout rules</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>, and I'm 18 or older or have my parent's or guardian's permission.</span></label>
+        <label class="consent"><input type="checkbox" id="signin-optin"><span>Email me when new campaigns open. Optional, and you can turn it off any time.</span></label>` : ""}
       <button class="btn" type="submit" style="width:100%">${m.btn}</button>
       <p class="msg" id="signin-msg" role="status"></p>
     </form>${alt}`;
@@ -226,7 +227,7 @@ async function onAuthSubmit(e) {
   btn.disabled = true; say("One moment…");
   try {
     if (mode === "signin") { const r = await emailSignIn(email, pw); say(r.demo ? "Demo mode: you're signed in." : "Signed in.", "ok"); try { sessionStorage.setItem("grove_hello", "in"); } catch (e) {} setTimeout(() => (location.href = next), 300); return; }
-    if (mode === "signup") { const r = await emailSignUp(email, pw, next); if (r.demo || !r.confirm) { say("Account created. You're signed in.", "ok"); try { sessionStorage.setItem("grove_hello", "new"); } catch (e) {} setTimeout(() => (location.href = next), 400); return; } say(`Almost there. We sent a confirmation link to ${email}. Open it to finish creating your account.`, "ok"); }
+    if (mode === "signup") { const r = await emailSignUp(email, pw, next, !!$("#signin-optin", dlg)?.checked); if (r.demo || !r.confirm) { say("Account created. You're signed in.", "ok"); try { sessionStorage.setItem("grove_hello", "new"); } catch (e) {} setTimeout(() => (location.href = next), 400); return; } say(`Almost there. We sent a confirmation link to ${email}. Open it to finish creating your account.`, "ok"); }
     if (mode === "forgot") { await sendPasswordReset(email); say(`If there's an account for ${email}, a reset link is on its way.`, "ok"); }
     if (mode === "link") { const r = await sendMagicLink(email, next); if (r.demo) { say("Demo mode: you're signed in.", "ok"); setTimeout(() => location.reload(), 600); return; } say(`Check ${email} for your sign-in link. It can take a minute.`, "ok"); }
     if (mode === "reset") { await updatePassword(pw); say("Password saved. You're signed in.", "ok"); setTimeout(() => { dlg.close(); location.href = "index.html"; }, 700); return; }

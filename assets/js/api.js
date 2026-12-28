@@ -355,11 +355,11 @@ export async function noteVisit() {
   if (DEMO) return;
   try { const c = await client(); await c.rpc("track_visit", { p_source: hit.source, p_medium: hit.medium, p_campaign: hit.campaign, p_visitor: visitorId(), p_page: location.pathname + (q.get("q") ? "?q=" + q.get("q") : "") }); } catch (e) {}
 }
-export async function emailSignUp(email, password, redirectPath) {
+export async function emailSignUp(email, password, redirectPath, optin = false) {
   if (DEMO) { db().session = { id: "demo-user", email: "you@example.com" }; save(); return { demo: true }; }
   const c = await client();
   const redirect = new URL(redirectPath || location.pathname + location.search, location.origin).href;
-  const { data, error } = await c.auth.signUp({ email, password, options: { emailRedirectTo: redirect, data: { terms_accepted_at: new Date().toISOString(), terms_version: "2026-12-07", ...(firstSource() ? { utm_source: firstSource().source, utm_medium: firstSource().medium, utm_campaign: firstSource().campaign } : {}) } } });
+  const { data, error } = await c.auth.signUp({ email, password, options: { emailRedirectTo: redirect, data: { terms_accepted_at: new Date().toISOString(), terms_version: "2026-12-07", email_optin: !!optin, ...(firstSource() ? { utm_source: firstSource().source, utm_medium: firstSource().medium, utm_campaign: firstSource().campaign } : {}) } } });
   if (error) throw new Error(authMsg(error.message));
   if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error(authMsg("already registered"));
   return { confirm: !data.session };
@@ -772,6 +772,9 @@ export const admin = {
   async updateApplication(userId, patch) {
     const c = await client(); return must(await c.from("creator_applications").update(patch).eq("user_id", userId).select().single());
   },
+  async optedInEmails() {
+    const c = await client(); return must(await c.from("profiles").select("email,display_name,email_optin_at").eq("email_optin", true).order("email_optin_at", { ascending: false }));
+  },
   async notifications() {
     if (DEMO) return [];
     const c = await client(); return must(await c.from("notifications").select("*").order("created_at", { ascending: false }).limit(100));
@@ -788,6 +791,10 @@ export const tierOf = (n) => { n = Number(n) || 0; return n < 1000 ? "" : n < 10
 export async function myApplication() {
   const u = await getUser(); if (!u || DEMO) return null;
   const c = await client(); return must(await c.from("creator_applications").select("*").eq("user_id", u.id).maybeSingle());
+}
+export async function setEmailOptin(on) {
+  const u = await getUser(); if (!u || DEMO) return;
+  const c = await client(); must(await c.from("profiles").update({ email_optin: !!on }).eq("id", u.id));
 }
 export async function saveApplication(a) {
   const u = await getUser(); if (!u) throw new Error("Sign in first.");

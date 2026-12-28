@@ -1101,9 +1101,18 @@ async function notify() {
       </div>
       <button class="btn btn-sm" type="submit">Send to all creators</button>
     </form></section>
+  <section class="card"><h2>Email list</h2>
+    <p class="hint">Only creators who ticked "Email me when new campaigns open". Use this list for email blasts, and include an unsubscribe link in every email (they can also turn it off on My campaigns).</p>
+    <div class="toolbar" style="margin-top:10px"><span id="nt-optin-count" class="muted">Loading…</span><span class="grow"></span><button class="btn btn-ghost btn-sm" type="button" id="nt-optin-csv" disabled>Download opted-in emails</button></div>
+  </section>
   <section class="card"><h2>Sent</h2>${list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Title</th><th>Type</th><th>To</th><th>Sent</th><th></th></tr></thead><tbody>
     ${list.map((n) => `<tr><td><b>${esc(n.title)}</b>${n.body ? `<div class="faint small">${esc(n.body.slice(0, 140))}</div>` : ""}</td><td class="small">${esc(n.kind)}</td><td class="small">${n.user_id ? "One creator" : "Everyone"}</td><td class="faint small">${esc(fmtWhen ? fmtWhen(n.created_at) : fmtDate(n.created_at))}</td><td><button class="btn btn-ghost btn-sm" type="button" data-nt-del="${esc(n.id)}">Delete</button></td></tr>`).join("")}
   </tbody></table></div>` : '<p class="muted">Nothing sent yet.</p>'}</section>`;
+  admin.optedInEmails().then((rows) => {
+    $("#nt-optin-count").textContent = rows.length === 1 ? "1 creator opted in" : num(rows.length) + " creators opted in";
+    const b = $("#nt-optin-csv"); b.disabled = !rows.length;
+    b.onclick = () => csv([["Email", "Name", "Opted in"], ...rows.map((r) => [r.email, r.display_name || "", r.email_optin_at || ""])], "grove-email-optins.csv");
+  }).catch((x) => { $("#nt-optin-count").textContent = "Couldn't load the list. Run supabase/email-optin.sql first."; });
   $("#nt-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const title = $("#nt-title").value.trim(); if (title.length < 2) { toast("Add a title."); return; }

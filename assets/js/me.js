@@ -1,4 +1,4 @@
-import { leaderboard, myProfile, saveProfile, myJoins, mySubmissions, listQuests, questStatus, myLinkStats, myLinkPlatforms, linkFor, PLATFORMS, rewardsSummary } from "./api.js?v=s2";
+import { setEmailOptin, leaderboard, myProfile, saveProfile, myJoins, mySubmissions, listQuests, questStatus, myLinkStats, myLinkPlatforms, linkFor, PLATFORMS, rewardsSummary } from "./api.js?v=s2";
 import { barList, lineChart, compactNum, PLATFORM_COLORS } from "./charts.js?v=s2";
 import { $, $$, esc, safeUrl, num, fmtDate, timeLeft, mountHeader, doSignOut, toast, badgeHTML, topReward, coverFor } from "./ui.js?v=s2";
 
@@ -24,10 +24,12 @@ async function main() {
   <div class="me-head">
     <h1>Hi${profile.display_name ? ", " + esc(profile.display_name) : ""}</h1>
     <div class="me-badge">${profile.creator_tier ? badgeHTML(profile.creator_tier, profile.tier_verified) + ' <a class="small" href="apply.html">Update your application</a>' : '<a class="btn btn-ghost btn-sm" href="apply.html">Join the creator pool for paid offers</a>'}</div>
+    <label class="check me-optin"><input type="checkbox" id="me-optin" ${profile.email_optin ? "checked" : ""}> <span>Email me when new campaigns open</span></label>
     <p class="muted">${num(mine.length)} campaign${mine.length === 1 ? "" : "s"} · ${num(ok.length)} approved video${ok.length === 1 ? "" : "s"} · ${compactNum(ok.reduce((a, v) => a + vViews(v), 0))} views${D.earn?.total ? " · " + peso(D.earn.total) + " estimated" : ""}</p>
   </div>
   <div class="me-tabs" role="tablist" aria-label="Your creator account">${TABS.map(([k, l]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="me-panel" data-tab="${k}">${l}${k === "videos" && subs.some((s) => s.status === "pending") ? `<span class="tab-dot" aria-label="videos in review"></span>` : ""}</button>`).join("")}</div>
   <div id="me-panel" role="tabpanel" class="me-panel"></div>`;
+  $("#me-optin").addEventListener("change", async (e) => { try { await setEmailOptin(e.target.checked); toast(e.target.checked ? "You'll get an email when new campaigns open." : "Campaign emails turned off."); } catch (x) { e.target.checked = !e.target.checked; toast("Couldn't save. Try again."); } });
   $$(".me-tabs [data-tab]").forEach((b) => b.addEventListener("click", () => { location.hash = b.dataset.tab; }));
   $(".me-tabs").addEventListener("keydown", (e) => {
     if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;

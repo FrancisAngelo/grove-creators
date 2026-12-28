@@ -1,4 +1,4 @@
-import { myProfile, myApplication, saveApplication, PLATFORMS, TIERS, tierOf } from "./api.js?v=s2";
+import { myProfile, myApplication, saveApplication, setEmailOptin, PLATFORMS, TIERS, tierOf } from "./api.js?v=s2";
 import { $, $$, esc, mountHeader, toast, badgeHTML } from "./ui.js?v=s2";
 
 const NICHES = ["Lifestyle", "Productivity", "Tech", "Student life", "Work & career", "Comedy", "Family & parenting", "Food", "Travel", "Beauty & fashion", "Fitness", "Gaming", "Finance", "Education"];
@@ -77,6 +77,7 @@ async function main() {
       <div class="apply-agree">
         <label class="check"><input type="checkbox" name="agree_real" ${app ? "checked" : ""}> <span>My follower count is real. Accounts with bought or fake followers are removed.</span></label>
         <label class="check"><input type="checkbox" name="agree_terms" ${app ? "checked" : ""}> <span>I agree to the <a href="terms.html" target="_blank">Terms</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>, and I'll label paid posts with #ad or the paid-partnership tag.</span></label>
+        <label class="check"><input type="checkbox" name="email_optin" ${profile?.email_optin ? "checked" : ""}> <span>Email me when new campaigns and paid offers open. <span class="faint">Optional. You can turn it off any time on My campaigns.</span></span></label>
       </div>
     </section>
 
@@ -159,6 +160,7 @@ async function main() {
     try {
       await saveApplication({ full_name: String(fd.get("full_name")).trim(), phone: String(fd.get("phone") || "").trim(), location: String(fd.get("location")).trim(), main_platform: fd.get("main_platform"), accounts: { ...accounts }, followers: Math.round(Number(fd.get("followers"))),
         avg_views: fd.get("avg_views"), niches: fd.getAll("niches"), languages: fd.getAll("languages"), samples, brand_deals: String(fd.get("brand_deals") || "").trim(), rate: fd.get("rate") || "", paid_ads: fd.get("paid_ads") || "", pitch: String(fd.get("pitch") || "").trim() });
+      if (!!fd.get("email_optin") !== !!profile?.email_optin) await setEmailOptin(!!fd.get("email_optin")).catch(() => {});
       toast(app ? "Your application is updated." : "Application sent. You're in the Grove creator pool!");
       setTimeout(() => location.reload(), 900);
     } catch (x) { btn.disabled = false; btn.textContent = app ? "Save changes" : "Send application"; fail("Couldn't save your application. " + x.message); }
