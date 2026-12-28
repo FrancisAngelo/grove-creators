@@ -178,7 +178,7 @@ async function main() {
     const samples = fd.getAll("sample").map((x) => String(x).trim()).filter(Boolean);
     const btn = $("#ap-submit"); btn.disabled = true; btn.textContent = "Saving…";
     try {
-      await saveApplication({ full_name: String(fd.get("full_name")).trim(), phone: String(fd.get("phone") || "").trim(), location: String(fd.get("location")).trim(), main_platform: fd.get("main_platform"), accounts: { ...accounts }, followers: null,
+      await saveApplication({ full_name: String(fd.get("full_name")).trim(), phone: String(fd.get("phone") || "").trim(), location: String(fd.get("location")).trim(), main_platform: fd.get("main_platform"), accounts: { ...accounts }, followers: 0, // not asked anymore; the team checks it from the links
         avg_views: fd.get("avg_views"), niches: fd.getAll("niches").map((n) => (n === "Other" ? "Other: " + String(fd.get("niche_other") || "").trim() : n)), languages: fd.getAll("languages"), samples, brand_deals: String(fd.get("brand_deals") || "").trim(), rate: fd.get("rate") || "", paid_ads: fd.get("paid_ads") || "", pitch: String(fd.get("pitch") || "").trim() });
       if (!!fd.get("email_optin") !== !!profile?.email_optin) await setEmailOptin(!!fd.get("email_optin")).catch(() => {});
       toast(app ? "Your application is updated." : "Application sent. You're in the Grove creator pool!");

@@ -1042,7 +1042,7 @@ async function pool() {
     ${list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Creator</th><th>Size</th><th class="r">Followers</th><th>Accounts</th><th>Niche</th><th>Rate</th><th>Status</th><th></th></tr></thead><tbody>
       ${list.map((a) => `<tr><td><b>${esc(a.full_name)}</b><div class="faint small">${esc(a.profile.email || "")}${a.location ? " · " + esc(a.location) : ""}</div></td>
         <td>${badgeHTML(tierOfA(a), !!a.verified_at) || '<span class="faint small">Under 1K</span>'}</td>
-        <td class="r">${a.verified_followers != null ? num(a.verified_followers) : a.followers != null ? num(a.followers) + '<div class="faint small">they said</div>' : '<span class="faint small">Not checked</span>'}<div class="faint small">${esc(pf(a.main_platform))} · ${esc(a.avg_views || "")} views</div></td>
+        <td class="r">${a.verified_followers != null ? num(a.verified_followers) : a.followers ? num(a.followers) + '<div class="faint small">they said</div>' : '<span class="faint small">Not checked</span>'}<div class="faint small">${esc(pf(a.main_platform))} · ${esc(a.avg_views || "")} views</div></td>
         <td class="small">${accts(a)}</td><td class="small">${esc((a.niches || []).join(", "))}<div class="faint">${esc((a.languages || []).join(", "))}</div></td>
         <td class="small">${esc(a.rate || "–")}${a.paid_ads ? `<div class="faint">Ads: ${esc(a.paid_ads)}</div>` : ""}</td>
         <td><select data-pl-status="${esc(a.user_id)}" aria-label="Status for ${esc(a.full_name)}">${Object.entries(POOL_STATUS).map(([k, l]) => `<option value="${k}" ${a.status === k ? "selected" : ""}>${l}</option>`).join("")}</select></td>
@@ -1071,7 +1071,7 @@ function poolDetail(a) {
     ${a.pitch ? `<p class="small" style="margin-top:6px"><b>About their content:</b> ${esc(a.pitch)}</p>` : ""}
     <h3 style="margin-top:18px;font-size:1rem">Check their followers</h3>
     <p class="hint">Open their main account, then enter the follower count you see. The badge follows the checked number.</p>
-    <div class="row2"><div class="field"><label for="pl-vf">Followers you saw</label><input id="pl-vf" type="number" min="0" value="${esc(a.verified_followers ?? a.followers ?? "")}" placeholder="e.g. 12500"></div>
+    <div class="row2"><div class="field"><label for="pl-vf">Followers you saw</label><input id="pl-vf" type="number" min="0" value="${esc(a.verified_followers ?? (a.followers || ""))}" placeholder="e.g. 12500"></div>
       <div class="field"><label for="pl-note">Note (only admins see it)</label><input id="pl-note" maxlength="500" value="${esc(a.admin_note || "")}"></div></div>
     <div class="toolbar"><button class="btn btn-sm" type="button" id="pl-verify">Save as checked</button>${a.verified_at ? '<button class="btn btn-ghost btn-sm" type="button" id="pl-unverify">Remove check</button>' : ""}</div>
   </section>`;
