@@ -28,6 +28,8 @@ function profileLink(k, raw) {
   return "https://" + u.hostname.replace(/^(m|mobile|web)\./, "www.") + u.pathname.replace(/\/$/, "");
 }
 // every country, by name, with the Philippines and nearby countries first
+// apps creators can list on the application (no Facebook)
+const APPS = PLATFORMS.filter(([k]) => k !== "facebook");
 const ISO = "AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI CV KH CM CA CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG KP MK NO OM PK PW PS PA PG PY PE PH PL PT PR QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA KR SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW".split(" ");
 const TOP = ["PH", "SG", "MY", "ID", "TH", "VN", "AE", "SA", "US", "CA", "GB", "AU", "JP", "KR", "HK"];
 const COUNTRIES = (() => {
@@ -77,9 +79,9 @@ async function main() {
 
     <section class="step" data-step="1" hidden>
       <p class="step-note">You can skip the https://. Leave apps you don't use blank.</p>
-      <div class="apply-accts">${PLATFORMS.map(acctField).join("")}</div>
+      <div class="apply-accts">${APPS.map(acctField).join("")}</div>
       <div class="row2 step-gap">
-        <div class="field"><label for="ap-main">Main platform</label><select id="ap-main" name="main_platform" required><option value="">Choose one</option>${PLATFORMS.map(([k, l]) => `<option value="${k}" ${a.main_platform === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        <div class="field"><label for="ap-main">Main platform</label><select id="ap-main" name="main_platform" required><option value="">Choose one</option>${APPS.map(([k, l]) => `<option value="${k}" ${a.main_platform === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div class="field"><label for="ap-views">Average views per video, last 30 days</label><select id="ap-views" name="avg_views" required><option value="">Choose one</option>${VIEWS.map((v) => `<option ${a.avg_views === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>
       </div>
     </section>
@@ -135,7 +137,7 @@ async function main() {
     },
     () => {
       for (const k of Object.keys(accounts)) delete accounts[k];
-      for (const [k, l] of PLATFORMS) {
+      for (const [k, l] of APPS) {
         const v = $("#ap-" + k).value.trim(); if (!v) continue;
         const clean = profileLink(k, v);
         if (!clean) return fail(`Check your ${l} link. It should be your profile, like ${PROFILE[k].ex}`, $("#ap-" + k));
