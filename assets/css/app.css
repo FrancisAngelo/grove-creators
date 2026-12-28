@@ -798,3 +798,22 @@ dialog.submit-dlg #link-form > p:first-child { position: relative; }
 @media (max-width: 640px) { .apply-panel { padding: 24px 18px; border-radius: 18px; } .steps-head h2 { font-size: 1.3rem; } }
 .apply-form [hidden] { display: none !important; }
 .apply-time { white-space: nowrap; }
+
+/* Grove Creator Application card: a light that runs around its edge */
+@property --run { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.ticket-apply { position: relative; isolation: isolate; border-color: rgba(134, 198, 51, .25); animation: grove-glow 3.2s ease-in-out infinite; }
+.ticket-apply::before {
+  content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 3px; pointer-events: none;
+  background: conic-gradient(from var(--run), transparent 0deg, transparent 200deg, rgba(134, 198, 51, .5) 260deg, #86C633 310deg, #c8f07a 340deg, #ffffff 352deg, #c8f07a 357deg, transparent 360deg);
+  filter: drop-shadow(0 0 6px rgba(169, 219, 98, .9));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: grove-run 3.2s linear infinite;
+}
+.ticket-apply:hover::before { animation-duration: 1.6s; }
+@keyframes grove-run { to { --run: 360deg; } }
+@keyframes grove-glow { 0%, 100% { box-shadow: 0 0 24px -8px rgba(134, 198, 51, .45); } 50% { box-shadow: 0 0 38px -4px rgba(134, 198, 51, .7); } }
+@media (prefers-reduced-motion: reduce) {
+  .ticket-apply, .ticket-apply::before { animation: none; }
+  .ticket-apply::before { background: linear-gradient(135deg, #A9DB62, rgba(134, 198, 51, .2)); }
+}
