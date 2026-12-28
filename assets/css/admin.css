@@ -135,3 +135,55 @@ body.a-lock { overflow: hidden; }
   .a-bar { margin: 0 -16px 18px; padding: 12px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .a-shell, .a-side { transition: none; } }
+
+/* ---------- professional pass: type, spacing, editor ---------- */
+body.admin-shell { font-size: 15px; }
+body.admin-shell .card { padding: 24px; border-radius: 16px; }
+body.admin-shell .card + .card { margin-top: 20px; }
+body.admin-shell .card h2 { font-family: var(--body); font-size: 1.1rem; font-weight: 600; letter-spacing: 0; text-transform: none; margin-bottom: 6px; }
+body.admin-shell .card h3, body.admin-shell #editor h3 { font-family: var(--body); font-size: .98rem; font-weight: 600; text-transform: none; letter-spacing: 0; margin: 28px 0 4px; padding-top: 20px; border-top: 1px solid var(--line); }
+body.admin-shell .card .hint { margin-bottom: 16px; line-height: 1.5; }
+body.admin-shell .field { margin-bottom: 18px; gap: 6px; }
+body.admin-shell .field label, body.admin-shell .field-l { font-weight: 500; font-size: .88rem; color: var(--ink-2); }
+body.admin-shell .field .hint { font-size: .8rem; line-height: 1.45; }
+body.admin-shell .row2 { gap: 0 18px; align-items: start; }
+body.admin-shell .btn { font-weight: 600; }
+body.admin-shell .btn-sm { font-weight: 500; }
+body.admin-shell .tbl th { font-weight: 600; color: var(--ink-3); }
+body.admin-shell .tbl td b { font-weight: 600; }
+body.admin-shell .tbl .links a { font-weight: 500; }
+body.admin-shell .seg-a button, body.admin-shell .switch, body.admin-shell .flag, body.admin-shell .rw-head select { font-weight: 500; }
+body.admin-shell .tile .v { font-weight: 600; }
+body.admin-shell .q-item b { font-weight: 600; }
+.add-rw { gap: 8px; }
+.add-rw .btn { font-weight: 500; }
+/* checkboxes never take the full-width text box style */
+.field input[type="checkbox"], .field input[type="radio"] { width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; accent-color: var(--green); }
+.check-line { display: flex; align-items: flex-start; gap: 10px; font-weight: 400 !important; color: var(--ink) !important; line-height: 1.45; cursor: pointer; }
+.check-line input { margin-top: 2px; }
+.field-check { padding-top: 2px; }
+/* campaign list + editor: give the editor the room */
+body.admin-shell .ed-grid { grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 1100px) { body.admin-shell .ed-grid { grid-template-columns: 1fr; } }
+/* page header */
+.a-bar { padding: 18px 32px; }
+.a-crumb span { font-weight: 500; }
+.a-crumb h1 { font-family: var(--body); font-size: 1.35rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
+/* menu button in the site top bar */
+.topbar .a-burger { width: 40px; height: 40px; margin-right: 4px; border: 0; background: transparent; border-radius: 10px; }
+.topbar .a-burger:hover { background: rgba(255, 255, 255, .07); }
+.topbar .wrap:has(.a-burger) { gap: 10px; }
+body.admin-shell .topbar .wrap { max-width: none; padding-left: 16px; padding-right: 24px; }
+/* applications */
+tr.click-row { cursor: pointer; }
+tr.click-row:hover td { background: rgba(255, 255, 255, .03); }
+.adm-dlg { width: min(720px, calc(100vw - 32px)); }
+.adm-dlg h2 { font-family: var(--body); font-weight: 600; text-transform: none; font-size: 1.25rem; }
+.app-sec { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.app-sec h3 { font-size: .95rem; font-weight: 600; margin: 0 0 4px; }
+.app-links { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.app-links li { display: flex; align-items: center; gap: 8px; font-size: .9rem; word-break: break-all; }
+.app-actions { display: flex; align-items: center; gap: 10px; margin-top: 18px; }
+.app-actions .grow { flex: 1; }
+@media (max-width: 1023px) { .a-bar { padding: 14px 16px; } body.admin-shell .card { padding: 18px; } }
+body.admin-shell .a-link { font-weight: 500; }

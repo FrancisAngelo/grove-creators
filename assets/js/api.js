@@ -769,6 +769,7 @@ export const admin = {
     const pm = new Map(profs.map((p) => [p.id, p]));
     return apps.map((a) => ({ ...a, profile: pm.get(a.user_id) || {} }));
   },
+  async deleteApplication(userId) { const c = await client(); must(await c.from("creator_applications").delete().eq("user_id", userId)); },
   async updateApplication(userId, patch) {
     const c = await client(); return must(await c.from("creator_applications").update(patch).eq("user_id", userId).select().single());
   },
