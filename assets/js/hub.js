@@ -39,7 +39,9 @@ function renderChips(brands) {
     used.map((b) => `<button class="chip" type="button" data-b="${esc(b.id)}" aria-pressed="false" style="--brand:${esc(b.color)}">${brandDot(b).replace('class="brand-dot"', `class="brand-dot" style="background:${esc(b.color)}"`)}${esc(b.name)}</button>`).join("");
   $$("#brand-chips .chip").forEach((c) => c.addEventListener("click", () => { BRAND = c.dataset.b; $$("#brand-chips .chip").forEach((x) => x.setAttribute("aria-pressed", x === c)); render(); }));
 }
-const APPLY_CARD = `<a class="ticket ticket-apply" href="/apply" style="--brand:#86C633">
+// electric edge: an SVG filter makes the running light crackle like a spark
+const VOLT_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="grove-volt" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.06 0.14" numOctaves="2" seed="2" result="n"><animate attributeName="seed" values="1;2;3;4;5;6;7;8" dur="0.48s" repeatCount="indefinite" calcMode="discrete"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`;
+const APPLY_CARD = VOLT_DEFS + `<a class="ticket ticket-apply" href="/apply" style="--brand:#86C633"><span class="volt" aria-hidden="true"></span>
     <div class="ticket-cover">
       <img src="assets/img/apply-cover.svg" alt="Grove creator pool" loading="lazy">
       <span class="ticket-brand"><span class="brand-dot" style="background:#1a2a0c;padding:3px"><img src="assets/img/logo.svg" alt=""></span>Grove</span>
