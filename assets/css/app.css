@@ -732,3 +732,16 @@ dialog.submit-dlg #link-form > p:first-child { position: relative; }
 .tier-macro { color: #ffd27a; border-color: rgba(240, 180, 60, .6); background: rgba(240, 180, 60, .12); }
 .me-badge { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; }
 @media (max-width: 760px) { .user-chip .small { display: none; } .topbar .logo-sub { display: none; } }
+
+.apply-time { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: #c8ec95; font-weight: 600; font-size: .92rem; }
+.steps-head { margin-bottom: 20px; }
+.steps-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.steps-top b { font-size: 1.15rem; }
+.steps-bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.steps-bar i { display: block; height: 100%; background: #86C633; border-radius: 3px; transition: width .3s ease; }
+.steps-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.steps-nav .btn:last-child, .steps-nav #st-next { margin-left: auto; }
+.linkbtn { background: none; border: 0; padding: 4px 0; color: #A9DB62; cursor: pointer; font-weight: 600; }
+.apply-extra { margin: 4px 0 16px; }
+.apply-extra summary { cursor: pointer; font-weight: 600; font-size: .92rem; }
+@media (prefers-reduced-motion: reduce) { .steps-bar i { transition: none; } }
