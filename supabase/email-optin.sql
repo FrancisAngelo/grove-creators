@@ -24,3 +24,6 @@ drop trigger if exists profiles_optin_stamp on public.profiles;
 create trigger profiles_optin_stamp before update on public.profiles for each row execute function public.optin_stamp();
 
 select count(*) filter (where email_optin) as opted_in, count(*) as creators from public.profiles;
+
+-- Applications no longer ask for a follower count: the team checks it from the profile links.
+alter table public.creator_applications alter column followers drop not null;

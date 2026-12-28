@@ -747,3 +747,4 @@ dialog.submit-dlg #link-form > p:first-child { position: relative; }
 @media (prefers-reduced-motion: reduce) { .steps-bar i { transition: none; } }
 .me-optin { display: inline-flex; gap: 8px; align-items: center; font-size: .9rem; margin-top: 6px; }
 .me-optin input, #signin-optin { accent-color: #86C633; }
+.apply-sub { font-size: .95rem; margin: 4px 0 10px; }
