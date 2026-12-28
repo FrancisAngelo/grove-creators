@@ -1055,7 +1055,13 @@ async function pool() {
       <div class="tile"><div class="l">Applications</div><div class="v">${num(apps.length)}</div><div class="faint small">${num(apps.filter((a) => a.verified_at).length)} checked</div></div>
       ${["nano", "micro", "macro"].map((t) => `<div class="tile"><div class="l">${TIERS[t]}s</div><div class="v">${num(counts[t])}</div></div>`).join("")}
     </div>
-    <div class="toolbar" style="margin-top:14px">
+    <div class="app-flow">
+      <div class="app-flow-main"><div class="app-flow-head"><div><h3>Applications over time</h3><p class="hint" id="pl-flow-sum"></p></div>
+        <div class="seg-a" role="group" aria-label="Chart range">${[["30", "30 days"], ["12w", "12 weeks"]].map(([v, l]) => `<button type="button" data-flow="${v}" aria-pressed="${(S.poolRange || "30") === v}">${l}</button>`).join("")}</div></div>
+        <div class="chart" id="ch-apps"></div></div>
+      <div class="app-flow-side"><h3>Where they came from</h3><div id="ch-app-src"></div><h3 style="margin-top:18px">Main platform</h3><div id="ch-app-plat"></div></div>
+    </div>
+    <div class="toolbar" style="margin-top:18px">
       <input id="pl-q" class="input" placeholder="Search name, place, niche, language" value="${esc(F.q)}" style="max-width:260px">
       <select id="pl-tier"><option value="">All sizes</option>${["nano", "micro", "macro"].map((t) => `<option value="${t}" ${F.tier === t ? "selected" : ""}>${TIERS[t]}</option>`).join("")}</select>
       <select id="pl-status"><option value="">Any status</option>${Object.entries(POOL_STATUS).map(([k, l]) => `<option value="${k}" ${F.status === k ? "selected" : ""}>${l}</option>`).join("")}</select>
@@ -1072,6 +1078,30 @@ async function pool() {
         <td><button class="btn btn-ghost btn-sm" type="button" data-pl-open="${esc(a.user_id)}">Open</button></td></tr>`).join("")}
     </tbody></table></div>` : `<p class="muted" style="margin-top:12px">${apps.length ? "No one matches these filters." : "No applications yet. Share grovecreators.vercel.app/apply to start the pool."}</p>`}
   </section><div id="pl-detail"></div>`;
+  // interest over time: new applications per day (or week), Philippine time
+  const PH = 8 * 36e5, dayOf = (t) => new Date(new Date(t).getTime() + PH).toISOString().slice(0, 10);
+  const drawFlow = () => {
+    const weekly = (S.poolRange || "30") === "12w", n = weekly ? 12 : 30, now = Date.now();
+    const keys = [], labels = [], tips = [];
+    for (let i = n - 1; i >= 0; i--) {
+      const start = weekly ? now - (i * 7 + 6) * 864e5 : now - i * 864e5, d = new Date(start + PH);
+      keys.push(weekly ? [dayOf(start), dayOf(now - i * 7 * 864e5)] : [dayOf(start), dayOf(start)]);
+      const md = d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+      labels.push(md); tips.push(weekly ? "Week of " + md : d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }));
+    }
+    const vals = keys.map(([a, b]) => apps.filter((x) => { const k = dayOf(x.created_at); return k >= a && k <= b; }).length);
+    columnChart($("#ch-apps"), { title: "Applications", labels, tips, values: vals, color: SINGLE, unit: "applications" });
+    const last7 = apps.filter((x) => now - new Date(x.created_at) < 7 * 864e5).length, prev7 = apps.filter((x) => { const a = now - new Date(x.created_at); return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
+    $("#pl-flow-sum").textContent = `${num(last7)} in the last 7 days` + (prev7 || last7 ? ` (${prev7 ? (last7 >= prev7 ? "+" : "") + Math.round(((last7 - prev7) / prev7) * 100) + "% vs the week before" : "none the week before"})` : "") + ".";
+  };
+  drawFlow();
+  $$("[data-flow]").forEach((b) => (b.onclick = () => { S.poolRange = b.dataset.flow; $$("[data-flow]").forEach((x) => x.setAttribute("aria-pressed", x === b)); drawFlow(); }));
+  const countBy = (fn) => { const m = new Map(); apps.forEach((x) => { const k = fn(x); m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); };
+  const src = countBy((x) => x.profile.utm_source || "Direct or unknown").slice(0, 6);
+  if (apps.length) {
+    barList($("#ch-app-src"), { title: "Where applicants came from", unit: "applications", fmt: num, items: src.map(([k, v]) => ({ name: k, value: v, color: SINGLE })) });
+    barList($("#ch-app-plat"), { title: "Applicants by main platform", unit: "applications", fmt: num, items: countBy((x) => x.main_platform).map(([k, v]) => ({ name: (PLATFORMS.find(([p]) => p === k) || [k, k])[1], value: v, color: PLATFORM_COLORS[k] || SINGLE })) });
+  } else { $("#ch-app-src").innerHTML = $("#ch-app-plat").innerHTML = '<p class="faint small">Shows up after the first applications.</p>'; }
   const re = () => pool();
   $("#pl-q").addEventListener("change", (e) => { F.q = e.target.value.trim(); re(); });
   [["#pl-tier", "tier"], ["#pl-status", "status"], ["#pl-ver", "verified"]].forEach(([id, k]) => $(id).addEventListener("change", (e) => { F[k] = e.target.value; re(); }));

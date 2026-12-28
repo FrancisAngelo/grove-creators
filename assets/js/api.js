@@ -765,7 +765,7 @@ export const admin = {
     const c = await client();
     const apps = must(await c.from("creator_applications").select("*").order("created_at", { ascending: false }));
     const ids = apps.map((a) => a.user_id);
-    const profs = ids.length ? must(await c.from("profiles").select("id,email,display_name,handle,creator_tier,tier_verified").in("id", ids)) : [];
+    const profs = ids.length ? must(await c.from("profiles").select("id,email,display_name,handle,creator_tier,tier_verified,utm_source,utm_medium").in("id", ids)) : [];
     const pm = new Map(profs.map((p) => [p.id, p]));
     return apps.map((a) => ({ ...a, profile: pm.get(a.user_id) || {} }));
   },
