@@ -748,3 +748,53 @@ dialog.submit-dlg #link-form > p:first-child { position: relative; }
 .me-optin { display: inline-flex; gap: 8px; align-items: center; font-size: .9rem; margin-top: 6px; }
 .me-optin input, #signin-optin { accent-color: #86C633; }
 .apply-sub { font-size: .95rem; margin: 4px 0 10px; }
+
+/* ---- creator application, v2 layout ---- */
+#apply { position: relative; }
+#apply::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 420px; pointer-events: none;
+  background: radial-gradient(60% 100% at 15% 0%, rgba(134, 198, 51, .16), transparent 70%); }
+.apply-page { position: relative; max-width: 1080px; margin: 0 auto; padding: 56px 0 88px; display: grid; gap: 28px; }
+@media (min-width: 900px) { .apply-page { grid-template-columns: 330px minmax(0, 1fr); gap: 56px; align-items: start; } .apply-side { position: sticky; top: 96px; } }
+.apply-hero h1 { font-size: clamp(1.9rem, 3.4vw, 2.5rem); line-height: 1.05; margin: 14px 0 12px; }
+.apply-hero .lede { font-size: 1rem; color: var(--ink-2); margin: 0; }
+.apply-time { margin: 16px 0 0; padding: 7px 12px; border-radius: 999px; background: rgba(134, 198, 51, .1); border: 1px solid rgba(134, 198, 51, .3); }
+.step-list { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 0; }
+.step-list li { position: relative; display: flex; gap: 14px; padding: 0 0 22px; color: var(--ink-3); }
+.step-list li:not(:last-child)::after { content: ""; position: absolute; left: 15px; top: 34px; bottom: 4px; width: 2px; border-radius: 1px; background: var(--line); }
+.step-list li.done::after { background: var(--green); }
+.step-list b { display: block; font-size: .95rem; color: var(--ink-2); }
+.step-list small { display: block; font-size: .8rem; margin-top: 2px; }
+.sl-num { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line); font-weight: 700; font-size: .85rem; background: var(--paper); }
+.step-list li[aria-current="step"] .sl-num { background: var(--green); border-color: var(--green); color: var(--on-accent); box-shadow: 0 0 0 5px rgba(134, 198, 51, .18); }
+.step-list li[aria-current="step"] b { color: var(--ink); }
+.step-list li.done .sl-num { border-color: var(--green); color: transparent; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%2386C633' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat; }
+.apply-panel { position: relative; margin: 0; padding: 32px; background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); overflow: hidden; }
+.apply-panel::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, #5E9620, #86C633, #A9DB62); }
+.apply-gate h2 { margin: 0 0 8px; font-size: 1.4rem; }
+.apply-gate .btn { margin-top: 18px; }
+.apply-form { margin-top: 0; }
+.apply-status { margin: 0 0 18px; }
+.steps-head { margin-bottom: 26px; }
+.steps-top { margin-bottom: 10px; justify-content: flex-start; }
+.steps-head h2 { font-size: 1.5rem; margin: 20px 0 4px; }
+.steps-head p { margin: 0; }
+.apply-form .field { margin-bottom: 20px; gap: 8px; }
+.apply-form .field > .hint { margin-top: -2px; }
+.apply-form input, .apply-form select, .apply-form textarea { min-height: 48px; }
+.step-note { margin: -8px 0 20px; font-size: .85rem; color: var(--ink-3); }
+.step-gap { margin-top: 4px; padding-top: 20px; border-top: 1px dashed var(--line); }
+.apply-accts { gap: 0 16px; }
+.acct-box { position: relative; }
+.acct-box .plat-ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.acct-box input { width: 100%; padding-left: 42px; }
+.apply-form fieldset.field { margin-bottom: 22px; }
+.apply-form legend { margin-bottom: 10px; }
+.apply-sub { margin: 8px 0 14px; padding-top: 18px; border-top: 1px dashed var(--line); }
+.apply-extra { margin: 0 0 8px; }
+.apply-agree { gap: 12px; margin: 12px 0 8px; padding: 16px; border-radius: 14px; background: var(--card-2); }
+.steps-nav { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.apply-form .msg.err { margin: 4px 0 0; }
+@media (max-width: 899px) { .step-list { display: none; } .apply-page { padding-top: 36px; } }
+@media (max-width: 640px) { .apply-panel { padding: 24px 18px; border-radius: 18px; } .steps-head h2 { font-size: 1.3rem; } }
+.apply-form [hidden] { display: none !important; }
+.apply-time { white-space: nowrap; }

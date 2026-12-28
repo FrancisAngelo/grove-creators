@@ -27,20 +27,29 @@ function profileLink(k, raw) {
   if (!P.path.test(u.pathname)) return null;
   return "https://" + u.hostname.replace(/^(m|mobile|web)\./, "www.") + u.pathname.replace(/\/$/, "");
 }
-const PLACES = ["Metro Manila", "North & Central Luzon", "South Luzon (CALABARZON, MIMAROPA, Bicol)", "Visayas", "Mindanao", "Outside the Philippines"];
+// every country, by name, with the Philippines and nearby countries first
+const ISO = "AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI CV KH CM CA CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG KP MK NO OM PK PW PS PA PG PY PE PH PL PT PR QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA KR SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW".split(" ");
+const TOP = ["PH", "SG", "MY", "ID", "TH", "VN", "AE", "SA", "US", "CA", "GB", "AU", "JP", "KR", "HK"];
+const COUNTRIES = (() => {
+  let dn; try { dn = new Intl.DisplayNames(["en"], { type: "region" }); } catch (e) { dn = { of: (c) => c }; }
+  const name = (c) => dn.of(c) || c;
+  return { top: TOP.map(name), rest: ISO.filter((c) => !TOP.includes(c)).map(name).sort((x, y) => x.localeCompare(y)) };
+})();
 
 
 async function main() {
   const user = await mountHeader();
   const root = $("#apply");
+  const STEPS = [["About you", "Your name and where you're based"], ["Your accounts", "Links to the profiles you post on"], ["Your content", "Your niche, languages and best videos"], ["Rates & finish", "Your usual rate and a few checks"]];
+  const stepList = `<ol class="step-list" aria-label="Application steps">${STEPS.map(([t, d], i) => `<li data-si="${i}" ${i === 0 ? 'aria-current="step"' : ""}><span class="sl-num" aria-hidden="true">${i + 1}</span><span><b>${t}</b><small>${d}</small></span></li>`).join("")}</ol>`;
   const intro = `<div class="apply-hero">
       <span class="tier-tag">Nano · Micro · Macro creators</span>
       <h1>Grove Creator Application</h1>
       <p class="lede">Apply once to join the Grove creator pool. When a brand comes to us with a paid, upfront offer, we reach out to the creators who fit it first.</p>
-      <p class="apply-time"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Takes about 3 minutes · 4 short steps · Free</p>
+      <p class="apply-time"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> About 3 minutes · 4 short steps · Free</p>
     </div>`;
   if (!user) {
-    root.innerHTML = `<div class="apply-page">${intro}<div class="card" style="margin-top:24px"><p>Create a free account or sign in first, so we can reach you about offers.</p><button class="btn" type="button" data-signin data-next="apply.html" style="margin-top:14px">Sign in to apply</button></div></div>`;
+    root.innerHTML = `<div class="apply-page"><aside class="apply-side">${intro}${stepList}</aside><div class="apply-main"><div class="apply-panel apply-gate"><h2>First, sign in</h2><p class="muted">Create a free account or sign in, so we can reach you when a brand has an offer for you.</p><button class="btn" type="button" data-signin data-next="apply.html">Sign in to apply</button></div></div></div>`;
     return;
   }
   const [profile, app] = await Promise.all([myProfile(), myApplication().catch(() => null)]);
@@ -51,25 +60,25 @@ async function main() {
   const status = app ? `<div class="apply-status card"><div><b>You're in the pool.</b> ${a.verified_at ? badgeHTML(tierOf(a.verified_followers), true) : ""}</div><p class="muted small">Sent ${esc(new Date(a.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }))}. ${a.verified_at ? "We've checked your accounts." : "We'll check your accounts and add your creator badge."} Update anything below and save.</p></div>` : "";
   const chk = (name, list, sel = []) => list.map((v) => `<label class="pill-check"><input type="checkbox" name="${name}" value="${esc(v)}" ${sel.includes(v) ? "checked" : ""}><span>${esc(v)}</span></label>`).join("");
 
-  const acctField = ([k, l]) => `<div class="field acct"><label for="ap-${k}"><img class="plat-ic" src="assets/img/social/${k}.svg" alt="" width="18" height="18"> ${l}</label><input id="ap-${k}" name="acc_${k}" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${PH[k]}" value="${esc((acc[k] || "").replace(/^https:\/\/(www\.)?/, ""))}"></div>`;
-  const STEPS = ["About you", "Your accounts", "Your content", "Rates & finish"];
-  root.innerHTML = `<div class="apply-page">${intro}${status}
-  <form id="apply-form" class="card apply-form" novalidate>
+  const acctField = ([k, l]) => `<div class="field acct"><label for="ap-${k}">${l}</label><div class="acct-box"><img class="plat-ic" src="assets/img/social/${k}.svg" alt="" width="18" height="18"><input id="ap-${k}" name="acc_${k}" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${PH[k]}" value="${esc((acc[k] || "").replace(/^https:\/\/(www\.)?/, ""))}"></div></div>`;
+  root.innerHTML = `<div class="apply-page"><aside class="apply-side">${intro}${stepList}</aside><div class="apply-main">${status}
+  <form id="apply-form" class="apply-panel apply-form" novalidate>
     <div class="steps-head">
-      <div class="steps-top"><b id="st-name">${STEPS[0]}</b><span class="faint small" id="st-count">Step 1 of 4</span></div>
+      <div class="steps-top"><span class="faint small" id="st-count">Step 1 of 4</span></div>
       <div class="steps-bar" aria-hidden="true"><i id="st-bar" style="width:25%"></i></div>
+      <h2 id="st-name">${STEPS[0][0]}</h2><p class="muted small" id="st-desc">${STEPS[0][1]}</p>
     </div>
 
     <section class="step" data-step="0">
       <div class="field"><label for="ap-name">Full name</label><input id="ap-name" name="full_name" required maxlength="80" value="${esc(a.full_name || profile?.display_name || "")}" autocomplete="name"></div>
-      <div class="field"><label for="ap-loc">Where you're based</label><select id="ap-loc" name="location" required><option value="">Choose one</option>${PLACES.map((v) => `<option ${a.location === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></div>
+      <div class="field"><label for="ap-loc">Country you're based in</label><select id="ap-loc" name="location" required autocomplete="country-name"><option value="">Choose your country</option><optgroup label="Common">${COUNTRIES.top.map((v) => `<option ${a.location === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</optgroup><optgroup label="All countries">${COUNTRIES.rest.map((v) => `<option ${a.location === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</optgroup></select></div>
       <div class="field"><label for="ap-phone">Mobile or WhatsApp <span class="faint small">(optional)</span></label><input id="ap-phone" name="phone" maxlength="30" inputmode="tel" autocomplete="tel" value="${esc(a.phone || "")}" placeholder="+63 9xx xxx xxxx"><span class="hint">For quick offers. We'll also email the address you signed up with.</span></div>
     </section>
 
     <section class="step" data-step="1" hidden>
-      <p class="hint" style="margin-top:0">Add your profile link for each account you post on. You can skip the https://, and leave apps you don't use blank.</p>
+      <p class="step-note">You can skip the https://. Leave apps you don't use blank.</p>
       <div class="apply-accts">${PLATFORMS.map(acctField).join("")}</div>
-      <div class="row2" style="margin-top:14px">
+      <div class="row2 step-gap">
         <div class="field"><label for="ap-main">Main platform</label><select id="ap-main" name="main_platform" required><option value="">Choose one</option>${PLATFORMS.map(([k, l]) => `<option value="${k}" ${a.main_platform === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div class="field"><label for="ap-views">Average views per video, last 30 days</label><select id="ap-views" name="avg_views" required><option value="">Choose one</option>${VIEWS.map((v) => `<option ${a.avg_views === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>
       </div>
@@ -105,7 +114,7 @@ async function main() {
       <button class="btn" type="button" id="st-next">Next</button>
       <button class="btn" type="submit" id="ap-submit" hidden>${app ? "Save changes" : "Send application"}</button>
     </div>
-  </form></div>`;
+  </form></div></div>`;
 
   const f = $("#apply-form");
 
@@ -121,7 +130,7 @@ async function main() {
   const checks = [
     () => {
       if ($("#ap-name").value.trim().length < 2) return fail("Enter your full name.", $("#ap-name"));
-      if (!$("#ap-loc").value) return fail("Choose where you're based.", $("#ap-loc"));
+      if (!$("#ap-loc").value) return fail("Choose your country.", $("#ap-loc"));
       return true;
     },
     () => {
@@ -159,7 +168,8 @@ async function main() {
   const go = (n) => {
     cur = n; err.hidden = true;
     $$(".step", f).forEach((s) => (s.hidden = Number(s.dataset.step) !== n));
-    $("#st-name").textContent = STEPS[n]; $("#st-count").textContent = `Step ${n + 1} of ${STEPS.length}`;
+    $("#st-name").textContent = STEPS[n][0]; $("#st-desc").textContent = STEPS[n][1]; $("#st-count").textContent = `Step ${n + 1} of ${STEPS.length}`;
+    $$(".step-list li").forEach((li) => { const i = Number(li.dataset.si); li.classList.toggle("done", i < n); if (i === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); });
     $("#st-bar").style.width = ((n + 1) / STEPS.length) * 100 + "%";
     $("#st-back").hidden = n === 0; $("#st-next").hidden = n === STEPS.length - 1; $("#ap-submit").hidden = n !== STEPS.length - 1;
     f.scrollIntoView({ behavior: "smooth", block: "start" });
