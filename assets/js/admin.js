@@ -17,7 +17,15 @@ function oddEng(list) {
   return [...out];
 }
 const engTotal = (list) => (list || []).reduce((a, e) => a + METRICS.reduce((x, k) => x + (Number(e[k]) || 0), 0), 0);
-const TABS = [["overview", "Overview"], ["insights", "What's working"], ["review", "Review videos"], ["import", "Import posts"], ["quests", "Campaigns"], ["engagement", "Engagement"], ["traffic", "Traffic"], ["signups", "Sign-ups"], ["pool", "Creator pool"], ["notify", "Announcements"], ["payouts", "Payouts"], ["brands", "Brands"], ["creators", "Creators"], ["team", "Team"]];
+// Sidebar, in the order the work happens: plan → run a campaign → creators → growth → settings
+const NAV = [
+  ["Dashboard", [["overview", "Overview", "M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z"], ["insights", "Performance", "M4 19h16M7 16V9m5 7V5m5 11v-4"]]],
+  ["Campaigns", [["quests", "Campaigns", "M4 6h16M4 12h16M4 18h10"], ["review", "Review videos", "M15 10l5-3v10l-5-3M3 7h12v10H3z"], ["import", "Import posts", "M12 3v12m0 0-4-4m4 4 4-4M4 21h16"], ["engagement", "Update numbers", "M4 20V10m6 10V4m6 16v-7m4 7H2"], ["payouts", "Payouts", "M3 7h18v10H3zM12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0"]]],
+  ["Creators", [["creators", "All creators", "M16 11a4 4 0 1 0-8 0M4 21a8 8 0 0 1 16 0"], ["pool", "Creator pool", "M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"], ["notify", "Announcements", "M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"]]],
+  ["Growth", [["traffic", "Traffic & links", "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"], ["signups", "Brand sign-ups", "M16 21v-2a4 4 0 0 0-8 0v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6m3-3h-6"]]],
+  ["Settings", [["brands", "Brands", "M3 21V7l9-4 9 4v14M9 21v-6h6v6"], ["team", "Team", "M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"]]],
+];
+const TABS = NAV.flatMap(([, items]) => items.map(([k, l]) => [k, l]));
 let S = { tab: "overview", brands: [], quests: [], subs: [], creators: [], joins: [], links: [], editQuest: null, review: { quest: "", status: "pending", q: "", ads: false }, engQuest: "", payQuest: "", sigQuest: "", ov: { period: "week", quest: "", brand: "", metric: "engagement" }, events: null };
 const linkRow = (questId, userId) => S.links.find((l) => l.quest_id === questId && l.user_id === userId) || { clicks: 0, signups: 0, purchases: 0, ref_code: "" };
 const questSignups = (questId) => S.links.filter((l) => l.quest_id === questId).reduce((a, l) => a + Number(l.signups || 0), 0);
@@ -27,9 +35,33 @@ async function main() {
   if (!user) { loginForm(); return; }
   if (!DEMO && (await adminListed())) { const st = await mfaState(); if (st.level !== "aal2") { mfaScreen(user, st); return; } }
   if (!(await isAdmin())) { $("#admin").innerHTML = `<div style="padding:80px 0;max-width:560px"><h1 style="font-size:2rem">No admin access</h1><p class="muted" style="margin-top:10px">${esc(user.email)} isn't on the admin list. Sign out and use the team login, or ask an admin to add you in the Team tab.</p><button class="btn btn-ghost" id="so" type="button" style="margin-top:16px">Sign out</button></div>`; $("#so").onclick = async () => { await signOut(); location.reload(); }; return; }
-  $("#admin").innerHTML = `<nav class="a-tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="false">${l}${k === "review" ? '<span class="count" id="pending-count"></span>' : ""}</button>`).join("")}</nav><div class="a-panel" id="panel"></div>
-    ${DEMO ? '<p class="faint small" style="margin:-50px 0 40px">Demo data lives in this browser. <button class="btn btn-ghost btn-sm" id="reset-demo" type="button">Reset sample data</button></p>' : ""}`;
-  $$(".a-tabs button").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab)));
+  document.body.classList.add("admin-shell");
+  $("#admin").innerHTML = `<div class="a-shell">
+    <aside class="a-side" id="a-side" aria-label="Admin menu">
+      <div class="a-side-head"><b>Admin</b><button class="a-burger a-close" type="button" id="a-close" aria-label="Close menu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+      <nav class="a-nav">${NAV.map(([g, items]) => `<div class="a-group"><span class="a-group-l">${g}</span>${items.map(([k, l, d]) => `<button type="button" class="a-link" data-tab="${k}" aria-current="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${l}</span>${k === "review" ? '<span class="count" id="pending-count"></span>' : ""}</button>`).join("")}</div>`).join("")}</nav>
+    </aside>
+    <div class="a-scrim" id="a-scrim" hidden></div>
+    <div class="a-main">
+      <div class="a-bar"><button class="a-burger" type="button" id="a-burger" aria-label="Open menu" aria-controls="a-side" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="a-crumb"><span class="faint" id="a-group-name"></span><h1 id="a-title">Overview</h1></div></div>
+      <div class="a-panel" id="panel"></div>
+    ${DEMO ? '<p class="faint small" style="margin:0 0 40px">Demo data lives in this browser. <button class="btn btn-ghost btn-sm" id="reset-demo" type="button">Reset sample data</button></p>' : ""}</div></div>`;
+  const side = $("#a-side"), scrim = $("#a-scrim"), burger = $("#a-burger");
+  const narrow = () => matchMedia("(max-width: 1023px)").matches;
+  const setMenu = (open) => {
+    if (narrow()) { side.classList.toggle("open", open); scrim.hidden = !open; document.body.classList.toggle("a-lock", open); }
+    else { document.body.classList.toggle("a-collapsed", !open); try { localStorage.setItem("grove_admin_nav", open ? "open" : "closed"); } catch (e) {} }
+    burger.setAttribute("aria-expanded", String(open));
+    if (open && narrow()) $(".a-link[aria-current=page]", side)?.focus();
+  };
+  const isOpen = () => (narrow() ? side.classList.contains("open") : !document.body.classList.contains("a-collapsed"));
+  try { if (localStorage.getItem("grove_admin_nav") === "closed") document.body.classList.add("a-collapsed"); } catch (e) {}
+  burger.setAttribute("aria-expanded", String(isOpen()));
+  burger.onclick = () => setMenu(!isOpen());
+  $("#a-close").onclick = () => { setMenu(false); burger.focus(); };
+  scrim.onclick = () => setMenu(false);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && narrow() && isOpen()) { setMenu(false); burger.focus(); } });
+  $$(".a-link").forEach((b) => b.addEventListener("click", () => { show(b.dataset.tab); if (narrow()) setMenu(false); }));
   const r = $("#reset-demo"); if (r) r.addEventListener("click", () => { resetDemo(); location.reload(); });
   await load();
   show(location.hash.slice(1) || "overview");
@@ -88,9 +120,22 @@ async function load() {
   [S.brands, S.quests, S.subs, S.creators, S.joins, S.links] = await Promise.all([admin.brands(), admin.quests(), admin.submissions(), admin.creators(), admin.joins(), admin.linkStats().catch(() => [])]);
   $("#pending-count").textContent = S.subs.filter((s) => s.status === "pending").length || "";
 }
+// the page title already names the section, so hide a first card heading that just repeats it
+let dupObs;
+function hideDupTitle() {
+  const panel = $("#panel"), title = () => $("#a-title").textContent.trim().toLowerCase();
+  const run = () => { const h = $("h2", panel); if (h) h.classList.toggle("a-dup", h.textContent.trim().toLowerCase() === title()); };
+  if (!dupObs) { dupObs = new MutationObserver(run); dupObs.observe(panel, { childList: true }); }
+  run();
+}
 function show(tab) {
   S.tab = TABS.some(([k]) => k === tab) ? tab : "overview";
-  $$(".a-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === S.tab));
+  $$(".a-link").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === S.tab ? "page" : "false"));
+  const grp = NAV.find(([, items]) => items.some(([k]) => k === S.tab));
+  $("#a-group-name").textContent = grp ? grp[0] : ""; $("#a-title").textContent = (TABS.find(([k]) => k === S.tab) || [])[1] || "";
+  document.title = $("#a-title").textContent + " · Admin · Grove Creators";
+  hideDupTitle();
+  window.scrollTo(0, 0);
   try { history.replaceState(null, "", "#" + S.tab); } catch (e) {}
   ({ overview, insights, review, import: importTab, quests, engagement, traffic, signups, pool, notify, payoutsTab, brands, creators, team })[S.tab === "payouts" ? "payoutsTab" : S.tab]();
 }
@@ -196,7 +241,7 @@ async function insights() {
   if (bestC && bestC.signups) tk.push(`<b>${esc(bestC.q.title)}</b> brings the most sign-ups per video (${(bestC.signups / bestC.videos).toFixed(1)}).`);
 
   $("#panel").innerHTML = `${filterBarHTML(PERIOD_NAMES[f.period])}
-  <section class="card"><h2>What's working</h2><p class="hint">Approved videos sent in this range, and link opens and sign-ups in this range.</p>
+  <section class="card"><h2>Performance</h2><p class="hint">Approved videos sent in this range, and link opens and sign-ups in this range.</p>
     ${tk.length ? `<ul class="takeaways">${tk.map((t) => `<li>${t}</li>`).join("")}</ul>` : '<p class="faint">Not enough approved videos in this range yet. Try a longer range.</p>'}</section>
   <div class="ch-grid two">
     <section class="card"><h2>Engagement per video, by platform</h2><p class="hint">Average latest engagement on each approved video.</p><div id="in-plat"></div></section>
@@ -639,7 +684,7 @@ function engagement() {
   if (!S.engQuest) S.engQuest = (S.quests.find((q) => q.published && questStatus(q) === "live") || S.quests[0] || {}).id || "";
   const subs = S.subs.filter((s) => s.quest_id === S.engQuest && (s.status === "approved" || s.status === "featured"));
   const rows = subs.flatMap((s) => PLATFORMS.filter(([k]) => safeUrl(s[k])).map(([k, l]) => ({ s, k, l, e: (s.engagement || []).find((e) => e.platform === k) || {} })));
-  $("#panel").innerHTML = `<section class="card"><h2>Engagement</h2><p class="hint">Type the latest public numbers for each approved post. Every save adds a new check, so the history is kept and the leaderboard uses the newest one.</p>
+  $("#panel").innerHTML = `<section class="card"><h2>Update numbers</h2><p class="hint">Type the latest public numbers for each approved post. Every save adds a new check, so the history is kept and the leaderboard uses the newest one.</p>
     <div class="toolbar"><select id="eng-q">${qOptions(S.engQuest)}</select><span class="faint small">${num(subs.length)} approved videos, ${num(rows.length)} links</span></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Video</th><th>Platform</th>${METRICS.map((m) => `<th class="r">${m[0].toUpperCase() + m.slice(1)}</th>`).join("")}<th>Last checked</th></tr></thead><tbody>
     ${rows.map((r, i) => `<tr data-i="${i}"><td><b>${esc(r.s.title)}</b><div class="faint small">${esc(r.s.profile?.display_name || "")}</div></td><td><a href="${esc(r.s[r.k])}" target="_blank" rel="noopener"><b>${r.l}</b></a></td>
@@ -739,7 +784,7 @@ async function traffic() {
   <section class="card"><h2>Make a trackable link</h2>
     <p class="hint">Use one link per place you share it, so you can compare them.</p>
     <div class="row2" style="margin-top:10px">
-      <div class="field"><label for="tl-page">Link to</label><select id="tl-page"><option value="">Homepage</option>${camps.map((q) => `<option value="${esc(q.slug)}">${esc(q.title)}</option>`).join("")}</select></div>
+      <div class="field"><label for="tl-page">Link to</label><select id="tl-page"><option value="">Grove homepage</option><option value="apply">Grove creator application</option>${camps.map((q) => `<option value="${esc(q.slug)}">Campaign: ${esc(q.title)}</option>`).join("")}<option value="__url">Another website (brand page, sign-up page)</option></select><input id="tl-url" type="url" inputmode="url" placeholder="https://onnit.ai/signup" style="margin-top:8px" hidden aria-label="Website link"></div>
       <div class="field"><label for="tl-src">Where you'll share it (source)</label><input id="tl-src" placeholder="sher_community"></div>
     </div>
     <div class="row2">
@@ -757,14 +802,17 @@ async function traffic() {
   }));
   const slug = (x) => x.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "");
   const build = () => {
-    const page = $("#tl-page").value, src = slug($("#tl-src").value);
-    if (!$("#tl-camp").dataset.touched) $("#tl-camp").value = page ? page.replace(/-/g, "_") : "grove";
-    const u = new URL(page ? "/quest.html" : "/", location.origin);
-    if (page) u.searchParams.set("q", page);
+    const page = $("#tl-page").value, src = slug($("#tl-src").value), ext = page === "__url";
+    $("#tl-url").hidden = !ext;
+    if (!$("#tl-camp").dataset.touched) $("#tl-camp").value = ext ? "" : page ? page.replace(/-/g, "_") : "grove";
+    let u;
+    if (ext) { try { u = new URL($("#tl-url").value.trim()); if (!/^https?:$/.test(u.protocol)) throw 0; } catch (e) { $("#tl-out").value = "Paste the full website link, starting with https://"; return; } ["utm_source", "utm_medium", "utm_campaign", "utm_content"].forEach((k) => u.searchParams.delete(k)); }
+    else if (page === "apply") u = new URL("/apply.html", location.origin);
+    else { u = new URL(page ? "/quest.html" : "/", location.origin); if (page) u.searchParams.set("q", page); }
     if (src) { u.searchParams.set("utm_source", src); u.searchParams.set("utm_medium", $("#tl-med").value); const c = slug($("#tl-camp").value); if (c) u.searchParams.set("utm_campaign", c); }
     $("#tl-out").value = src ? u.href : "Type where you'll share it to make the link";
   };
-  ["#tl-page", "#tl-src", "#tl-med"].forEach((id) => { $(id).oninput = build; $(id).onchange = build; });
+  ["#tl-page", "#tl-src", "#tl-med", "#tl-url"].forEach((id) => { $(id).oninput = build; $(id).onchange = build; });
   $("#tl-camp").oninput = () => { $("#tl-camp").dataset.touched = "1"; build(); };
   build();
   $("#tl-copy").onclick = async () => { const v = $("#tl-out").value; if (!/^https?:/.test(v)) return; try { await navigator.clipboard.writeText(v); toast("Link copied"); } catch (e) { $("#tl-out").select(); } };
@@ -780,7 +828,7 @@ async function signups() {
   const keyDates = await admin.brandKeyDates().catch(() => []);
   const brand = q ? S.brands.find((b) => b.id === q.brand_id) : null, keyAt = brand ? (keyDates.find((k) => k.brand_id === brand.id) || {}).created_at : null, key = S.newKey && brand && S.newKey.brand === brand.id ? S.newKey.key : "";
   const { SUPABASE_URL, SUPABASE_ANON_KEY } = await import("./config.js?v=s2");
-  $("#panel").innerHTML = `<section class="card"><h2>Sign-ups</h2><p class="hint">Every creator gets their own link when they join. Opens are counted once per visitor per day. Sign-ups come from the product (automatically, or pasted below).</p>
+  $("#panel").innerHTML = `<section class="card"><h2>Sign-ups by creator</h2><p class="hint">Need a tracking link for a brand post or ad? Make it in <a href="#traffic">Traffic &amp; links</a>. Every creator gets their own link when they join. Opens are counted once per visitor per day. Sign-ups come from the product (automatically, or pasted below).</p>
     <div class="toolbar"><select id="sg-q">${qOptions(S.sigQuest)}</select><span class="grow"></span><button class="btn btn-ghost btn-sm" id="sg-csv" type="button">Download CSV</button></div>
     ${q ? `<div class="tiles"><div class="tile"><div class="l">Link opens</div><div class="v">${num(tot.clicks)}</div></div><div class="tile"><div class="l">Sign-ups</div><div class="v">${num(tot.signups)}</div><div class="s">${tot.clicks ? ((tot.signups / tot.clicks) * 100).toFixed(1) + "% of opens" : "No opens yet"}</div></div>
       <div class="tile"><div class="l">Cost per sign-up</div><div class="v">${tot.signups && rewardsSummary(q.rewards).cash ? money(rewardsSummary(q.rewards).cash / tot.signups) : "–"}</div><div class="s">Full cash budget ÷ sign-ups</div></div></div>` : ""}
@@ -790,17 +838,6 @@ async function signups() {
   <section class="card"><h2>Add sign-ups from a sheet</h2><p class="hint">For products that can't report sign-ups automatically yet. One line each: link code, then either the user's ID (counted once, duplicates skipped) or a number of sign-ups. Add "purchase" at the end for purchases.</p>
     <textarea id="sg-paste" class="input" rows="5" placeholder="${esc(rows[0]?.l.ref_code || "a1b2c3d4")}, user_8812&#10;${esc(rows[1]?.l.ref_code || "e5f6a7b8")}, 12"></textarea>
     <div style="display:flex;gap:12px;align-items:center;margin-top:10px"><button class="btn btn-ghost" id="sg-import" type="button">Add sign-ups</button><span class="msg" id="sg-msg"></span></div></section>
-  <section class="card"><h2>UTM link builder</h2>
-    <p class="hint">Creator links already add UTM tags on their own: <code>utm_source</code> = the app the link was shared on (or grove), <code>utm_medium=creator</code>, <code>utm_campaign</code> = the campaign, <code>utm_content</code> = the creator's code. Use this for the team's own links: brand posts, ads, partners, emails.</p>
-    <div class="utm-grid">
-      <div class="field"><label for="u-url">Page link</label><input id="u-url" class="input" type="url" placeholder="https://onnit.ai/signup" value="${esc(q?.destination_url || brand?.url || "")}"></div>
-      <div class="field"><label for="u-src">Source</label><input id="u-src" class="input" list="u-src-list" placeholder="facebook"><datalist id="u-src-list">${["facebook", "instagram", "tiktok", "youtube", "threads", "x", "google", "newsletter", "partner"].map((x) => `<option value="${x}">`).join("")}</datalist></div>
-      <div class="field"><label for="u-med">Medium</label><input id="u-med" class="input" list="u-med-list" placeholder="social"><datalist id="u-med-list">${["social", "paid_social", "creator", "email", "referral", "cpc", "community"].map((x) => `<option value="${x}">`).join("")}</datalist></div>
-      <div class="field"><label for="u-camp">Campaign</label><input id="u-camp" class="input" placeholder="december-launch" value="${esc(q?.slug || "")}"></div>
-      <div class="field"><label for="u-cont">Content (optional)</label><input id="u-cont" class="input" placeholder="reel-1"></div>
-    </div>
-    <div class="linkbox" style="max-width:none;margin-top:6px"><input id="u-out" readonly aria-label="Tracking link" placeholder="Fill in a page link, source, and medium"><button class="btn btn-sm" type="button" id="u-copy">Copy link</button></div>
-    <p class="msg" id="u-msg"></p></section>
   ${brand ? `<section class="card"><h2>Connect ${esc(brand.name)}</h2>
     <p class="hint">Creator links send people to the product with <code>?ref=CODE</code> in the address. Save that code when someone signs up, then have the product's server report it once. Keep the key private: it's only for the product's server, never its website code.</p>
     <div class="field"><label>Secret key for ${esc(brand.name)}</label>${key ? `<div class="linkbox" style="max-width:none"><input class="input" readonly id="bk-val" value="${esc(key)}"><button class="btn btn-sm" type="button" id="bk-copy">Copy key</button></div><p class="hint" style="color:var(--warn,#e0a63a)"><b>Copy it now.</b> For safety, Grove Creators only stores a fingerprint of this key, so it can't be shown again. The previous key has stopped working.</p>` : `<p class="hint">${keyAt ? `A key is active (made ${esc(fmtDate(keyAt))}). Keys can't be viewed after they're made. If the product team lost it, make a new one: the old key stops working right away.` : "No key yet."}</p><button class="btn btn-ghost btn-sm" type="button" id="bk-new">${keyAt ? "Make a new key" : "Make a key"}</button>`}</div>
@@ -831,22 +868,6 @@ Content-Type: application/json
     try { const n = await admin.addConversions(out); await load(); signups(); toast(`Added ${n}${missed.length ? `, ${missed.length} codes not found` : ""}`); }
     catch (e) { msg.className = "msg err"; msg.textContent = "Couldn't add: " + e.message; }
   };
-  const slug = (v) => v.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9._-]/g, "");
-  const build = () => {
-    const out = $("#u-out"), msg = $("#u-msg"), raw = $("#u-url").value.trim();
-    const src = slug($("#u-src").value), med = slug($("#u-med").value), camp = slug($("#u-camp").value), cont = slug($("#u-cont").value);
-    out.value = ""; msg.textContent = "";
-    if (!raw) return;
-    let u; try { u = new URL(raw); if (!/^https?:$/.test(u.protocol)) throw 0; } catch (e) { msg.className = "msg err"; msg.textContent = "Use a full link starting with https://"; return; }
-    if (!src || !med) return;
-    ["utm_source", "utm_medium", "utm_campaign", "utm_content"].forEach((k) => u.searchParams.delete(k));
-    u.searchParams.set("utm_source", src); u.searchParams.set("utm_medium", med);
-    if (camp) u.searchParams.set("utm_campaign", camp); if (cont) u.searchParams.set("utm_content", cont);
-    out.value = u.toString();
-  };
-  ["u-url", "u-src", "u-med", "u-camp", "u-cont"].forEach((id) => $("#" + id).addEventListener("input", build));
-  build();
-  $("#u-copy").onclick = async () => { const v = $("#u-out").value; if (!v) { $("#u-msg").className = "msg err"; $("#u-msg").textContent = "Add a page link, source, and medium first."; return; } try { await navigator.clipboard.writeText(v); } catch (e) { $("#u-out").select(); document.execCommand("copy"); } toast("Link copied"); };
 }
 
 /* List one creator link's sign-ups, so wrong or test ones can be deleted */
@@ -935,7 +956,7 @@ function brands(edit) {
 /* ---------------- Creators ---------------- */
 function creators() {
   const rows = S.creators.map((p) => ({ p, quests: S.joins.filter((j) => j.user_id === p.id).length, subs: S.subs.filter((s) => s.user_id === p.id), }));
-  $("#panel").innerHTML = `<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Creators</h2><button class="btn btn-ghost btn-sm" id="cr-csv" type="button">Download CSV</button></div><p class="hint">Everyone who has signed in. Emails are only visible to admins.</p>
+  $("#panel").innerHTML = `<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>All creators</h2><button class="btn btn-ghost btn-sm" id="cr-csv" type="button">Download CSV</button></div><p class="hint">Everyone who has signed in. Emails are only visible to admins.</p>
     <div class="toolbar"><input class="grow" id="cr-q" type="search" placeholder="Search name, email, or handle"></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Creator</th><th>Email</th><th>Socials</th><th class="r">Campaigns</th><th class="r">Videos</th><th class="r">Approved</th><th class="r">Engagement</th><th>Joined</th><th></th></tr></thead><tbody id="cr-body"></tbody></table></div></section>`;
   const draw = () => {
