@@ -31,7 +31,7 @@ const PER = () => Number(Q?.details?.paid_per_creator) || 0;
 async function main() {
   USER = await mountHeader();
   try { Q = await getQuest(slug); } catch (e) { console.error(e); }
-  if (!Q) { const m = document.createElement("meta"); m.name = "robots"; m.content = "noindex"; document.head.appendChild(m); $("#quest").innerHTML = '<div class="wrap" style="padding:80px 0"><div class="empty">This campaign doesn\'t exist or isn\'t public yet.<br><a class="btn btn-sm" href="index.html#quests" style="margin-top:14px">See all campaigns</a></div></div>'; return; }
+  if (!Q) { const m = document.createElement("meta"); m.name = "robots"; m.content = "noindex"; document.head.appendChild(m); $("#quest").innerHTML = '<div class="wrap" style="padding:80px 0"><div class="empty">This campaign doesn\'t exist or isn\'t public yet.<br><a class="btn btn-sm" href="/#quests" style="margin-top:14px">See all campaigns</a></div></div>'; return; }
   document.title = `${Q.title} · ${Q.brand?.name || "Grove Creators"} campaign`;
   JOINED = USER ? (await myJoins()).some((j) => j.quest_id === Q.id) : false;
   if (USER) PROFILE = await myProfile().catch(() => null);
@@ -56,7 +56,7 @@ function render() {
       <h1>${esc(Q.title)}</h1>
       <p class="lede">${esc(Q.summary)}</p>
       <p class="coming-soon">Coming soon</p>
-      <p class="muted">Full details, rewards, and how to join are on the way. <a href="index.html#quests">See live campaigns</a></p>
+      <p class="muted">Full details, rewards, and how to join are on the way. <a href="/#quests">See live campaigns</a></p>
     </div></section>`;
     return;
   }
@@ -496,7 +496,7 @@ function postHTML(st) {
       <li>Make sure to <b>keep the post public</b>${SUB() ? ". " + tip("Keep it public until winners are announced. Deleted or private posts stop counting.") : ". We check for new videos every day."}</li>
     </ol>
     ${SUB() ? submitCtaHTML(st, "Submit your post") : `<div class="cheer wait-note"><strong>Posted already? Give it up to 24 hours.</strong> We collect and check new videos once a day, so yours can take up to 24 hours to appear here and on the leaderboard. No need to message us. It will show up once we have checked it.</div>`}
-    ${JOINED ? `<div class="accts"><h3>Your accounts</h3>${accts ? `<ul>${accts}</ul>` : '<p class="muted small">No accounts yet.</p>'}<a class="btn btn-ghost btn-sm" href="me.html#profile">Edit profile</a></div>`
+    ${JOINED ? `<div class="accts"><h3>Your accounts</h3>${accts ? `<ul>${accts}</ul>` : '<p class="muted small">No accounts yet.</p>'}<a class="btn btn-ghost btn-sm" href="/me#profile">Edit profile</a></div>`
       : `<div class="empty" style="margin-top:20px">${st === "ended" ? "This campaign has ended." : "Join the campaign first, so your videos count here."}${!USER ? `<br><button class="btn btn-sm" type="button" data-signin data-next="${esc(location.pathname + location.search)}" style="margin-top:14px">Sign in to join</button>` : st !== "ended" ? '<br><button class="btn btn-sm" type="button" id="join-btn-2" style="margin-top:14px">Join this campaign</button>' : ""}</div>`}
     ${JOINED ? `<section class="q-sec found"><h3>${SUB() ? "Your submitted videos" : "Videos we've found for you"}</h3><div class="mine" id="mine-list" style="margin-top:12px"></div></section>` : ""}`;
 }

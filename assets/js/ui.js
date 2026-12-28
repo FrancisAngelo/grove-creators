@@ -101,15 +101,15 @@ export async function mountHeader(active) {
   host.innerHTML = `
     ${DEMO ? '<div class="demo-bar">Demo mode: sample data, saved only in this browser. Connect Supabase to go live.</div>' : ""}
     <header class="topbar"><div class="wrap">
-      <a class="logo" href="index.html" aria-label="Grove Creators home"><img class="logo-mark" src="assets/img/logo.svg" alt="" width="34" height="34"><span class="logo-word">grove<span class="logo-sub">creators</span></span></a>
+      <a class="logo" href="/" aria-label="Grove Creators home"><img class="logo-mark" src="assets/img/logo.svg" alt="" width="34" height="34"><span class="logo-word">grove<span class="logo-sub">creators</span></span></a>
       <nav class="nav" aria-label="Main">
-        <a href="index.html#quests" ${active === "quests" ? 'aria-current="page"' : ""}>Campaigns</a>
-        <a href="index.html#how">How it works</a>
-        <a href="index.html#faq">FAQ</a>
-        ${admin ? '<a href="admin.html">Admin</a>' : ""}
+        <a href="/#quests" ${active === "quests" ? 'aria-current="page"' : ""}>Campaigns</a>
+        <a href="/#how">How it works</a>
+        <a href="/#faq">FAQ</a>
+        ${admin ? '<a href="/admin">Admin</a>' : ""}
       </nav>
       ${user ? `<div class="bell-wrap"><button class="bell" type="button" id="bell" aria-label="Notifications" aria-expanded="false" aria-controls="bell-panel"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="bell-count" hidden></span></button><div class="bell-panel" id="bell-panel" hidden></div></div>` : ""}
-      ${user ? `<a class="user-chip" href="me.html" title="My campaigns"><span class="avatar">${esc(initials(user.email))}</span><span class="small">My campaigns</span></a>`
+      ${user ? `<a class="user-chip" href="/me" title="My campaigns"><span class="avatar">${esc(initials(user.email))}</span><span class="small">My campaigns</span></a>`
              : '<button class="btn btn-sm" type="button" data-signin>Sign in</button>'}
     </div></header>`;
   ensureDialog();
@@ -130,7 +130,7 @@ async function mountBell() {
     btn.setAttribute("aria-label", data.unread ? `Notifications, ${data.unread} new` : "Notifications");
     panel.innerHTML = `<div class="bell-head"><b>Notifications</b></div>` + (data.items.length
       ? `<ul class="bell-list">${data.items.map((n) => {
-          const href = n.link && (/^https:\/\//.test(n.link) || /^[a-z0-9_\/-]+\.html/i.test(n.link.replace(/^\//, ""))) ? n.link : "";
+          const href = n.link && (/^https:\/\//.test(n.link) || /^\/[a-z0-9_\/#?=&.-]*$/i.test(n.link) || /^[a-z0-9_-]+\.html/i.test(n.link)) ? n.link : "";
           const inner = `<span class="bell-dot${n.read ? " read" : ""}" aria-hidden="true"></span><span class="bell-txt"><b>${esc(n.title)}</b>${n.body ? `<span>${esc(n.body)}</span>` : ""}<time class="faint small">${esc(fmtDate(n.created_at))}</time></span>`;
           return `<li>${href ? `<a href="${esc(href)}"${/^https/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${inner}</a>` : `<div>${inner}</div>`}</li>`;
         }).join("")}</ul>`
@@ -198,7 +198,7 @@ function renderDialog(mode) {
       ${m.pw ? `<div class="field"><label for="signin-pw">${mode === "reset" ? "New password" : "Password"}</label><div class="pw-wrap"><input id="signin-pw" type="password" autocomplete="${mode === "signin" ? "current-password" : "new-password"}" required minlength="8" aria-describedby="pw-hint" placeholder="${mode === "signin" ? "Your password" : "8+ characters, letters and a number"}"><button type="button" class="pw-toggle" aria-label="Show password">Show</button></div></div>` : ""}
       ${mode === "signup" || mode === "reset" ? `<p class="pw-hint" id="pw-hint">Use at least 8 characters, with letters and at least one number.</p>` : ""}
       ${mode === "signup" || mode === "reset" ? `<div class="field"><label for="signin-pw2">Confirm password</label><input id="signin-pw2" type="password" autocomplete="new-password" required placeholder="Type it again"></div>` : ""}
-      ${mode === "signup" ? `<label class="consent"><input type="checkbox" id="signin-consent" required><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms and payout rules</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>, and I'm 18 or older or have my parent's or guardian's permission.</span></label>
+      ${mode === "signup" ? `<label class="consent"><input type="checkbox" id="signin-consent" required><span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms and payout rules</a> and the <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a>, and I'm 18 or older or have my parent's or guardian's permission.</span></label>
         <label class="consent"><input type="checkbox" id="signin-optin"><span>Email me when new campaigns open. Optional, and you can turn it off any time.</span></label>` : ""}
       <button class="btn" type="submit" style="width:100%">${m.btn}</button>
       <p class="msg" id="signin-msg" role="status"></p>
@@ -230,7 +230,7 @@ async function onAuthSubmit(e) {
     if (mode === "signup") { const r = await emailSignUp(email, pw, next, !!$("#signin-optin", dlg)?.checked); if (r.demo || !r.confirm) { say("Account created. You're signed in.", "ok"); try { sessionStorage.setItem("grove_hello", "new"); } catch (e) {} setTimeout(() => (location.href = next), 400); return; } say(`Almost there. We sent a confirmation link to ${email}. Open it to finish creating your account.`, "ok"); }
     if (mode === "forgot") { await sendPasswordReset(email); say(`If there's an account for ${email}, a reset link is on its way.`, "ok"); }
     if (mode === "link") { const r = await sendMagicLink(email, next); if (r.demo) { say("Demo mode: you're signed in.", "ok"); setTimeout(() => location.reload(), 600); return; } say(`Check ${email} for your sign-in link. It can take a minute.`, "ok"); }
-    if (mode === "reset") { await updatePassword(pw); say("Password saved. You're signed in.", "ok"); setTimeout(() => { dlg.close(); location.href = "index.html"; }, 700); return; }
+    if (mode === "reset") { await updatePassword(pw); say("Password saved. You're signed in.", "ok"); setTimeout(() => { dlg.close(); location.href = "/"; }, 700); return; }
   } catch (err) { say(err.message || "Something went wrong. Try again.", "err"); }
   btn.disabled = false;
 }
@@ -251,7 +251,7 @@ function ensureDialog() {
   }
 }
 export function openSignIn(next, mode = "signin") { ensureDialog(); if (next) dlg.dataset.next = next; renderDialog(mode); dlg.showModal(); focusFirst(); }
-export async function doSignOut() { await signOut(); location.href = "index.html"; }
+export async function doSignOut() { await signOut(); location.href = "/"; }
 
 /* Product thumbnails, used as default campaign covers */
 export const PROJECT_THUMBS = ["onnit", "apex-human", "maker", "internly", "citizenai", "chika", "movara", "paldo", "sidequest", "xentry"];
@@ -269,7 +269,7 @@ export function ticketHTML(q, opts = {}) {
   const more = sum.cash && sum.items.length ? `+ ${sum.items.length} gadget prize${sum.items.length === 1 ? "" : "s"}` : "";
   const when = cs ? "Coming soon" : st === "live" ? "Ends " + fmtDate(q.end_at) : st === "soon" ? "Opens " + fmtDate(q.start_at) : "Ended " + fmtDate(q.end_at);
   const cover = coverFor(q);
-  return `<${cs ? 'div class="ticket is-soon" aria-disabled="true"' : `a class="ticket" href="quest.html?q=${encodeURIComponent(q.slug)}"`} style="--brand:${esc(q.brand?.color || "#86C633")}">
+  return `<${cs ? 'div class="ticket is-soon" aria-disabled="true"' : `a class="ticket" href="/quest?q=${encodeURIComponent(q.slug)}"`} style="--brand:${esc(q.brand?.color || "#86C633")}">
     <div class="ticket-cover">
       ${cover ? `<img src="${esc(cover)}" alt="${esc((q.brand?.name || "") + " campaign")}" loading="lazy">` : `<span class="cover-fallback">${esc(q.brand?.name || "")}</span>`}
       <span class="ticket-brand">${brandDot(q.brand)}${esc(q.brand?.name || "")}</span>

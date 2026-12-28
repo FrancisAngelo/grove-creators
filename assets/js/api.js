@@ -367,7 +367,7 @@ export async function emailSignUp(email, password, redirectPath, optin = false) 
 export async function sendPasswordReset(email) {
   if (DEMO) return { demo: true };
   const c = await client();
-  const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: new URL("index.html?reset=1", location.origin).href });
+  const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: new URL("/?reset=1", location.origin).href });
   if (error) throw new Error(authMsg(error.message));
   return {};
 }

@@ -15,7 +15,7 @@ async function main() {
     $("#quest-grid").innerHTML = '<div class="empty">Campaigns couldn\'t load. Check your connection and refresh the page.</div>';
   }
   $$(".seg button").forEach((b) => b.addEventListener("click", () => {
-    if (b.dataset.f === "joined" && !user) { openSignIn("index.html#quests"); return; }
+    if (b.dataset.f === "joined" && !user) { openSignIn("/#quests"); return; }
     FILTER = b.dataset.f; $$(".seg button").forEach((x) => x.setAttribute("aria-pressed", x === b)); render();
   }));
 }
@@ -39,7 +39,7 @@ function renderChips(brands) {
     used.map((b) => `<button class="chip" type="button" data-b="${esc(b.id)}" aria-pressed="false" style="--brand:${esc(b.color)}">${brandDot(b).replace('class="brand-dot"', `class="brand-dot" style="background:${esc(b.color)}"`)}${esc(b.name)}</button>`).join("");
   $$("#brand-chips .chip").forEach((c) => c.addEventListener("click", () => { BRAND = c.dataset.b; $$("#brand-chips .chip").forEach((x) => x.setAttribute("aria-pressed", x === c)); render(); }));
 }
-const APPLY_CARD = `<a class="ticket ticket-apply" href="apply.html" style="--brand:#86C633">
+const APPLY_CARD = `<a class="ticket ticket-apply" href="/apply" style="--brand:#86C633">
     <div class="ticket-cover">
       <img src="assets/img/apply-cover.svg" alt="Grove creator pool" loading="lazy">
       <span class="ticket-brand"><span class="brand-dot" style="background:#1a2a0c;padding:3px"><img src="assets/img/logo.svg" alt=""></span>Grove</span>

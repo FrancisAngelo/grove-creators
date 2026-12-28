@@ -109,7 +109,7 @@ function loginForm() {
       <div class="field"><label for="pw-pass">Password</label><input id="pw-pass" type="password" autocomplete="current-password" required></div>
       <button class="btn" type="submit" style="width:100%">Sign in</button><p class="msg" id="pw-msg" role="alert"></p>
     </form>
-    <p class="faint small" style="margin-top:14px">Have your own admin email? <a href="#" data-signin data-next="admin.html">Sign in with your email instead</a>.</p></div>`;
+    <p class="faint small" style="margin-top:14px">Have your own admin email? <a href="#" data-signin data-next="/admin">Sign in with your email instead</a>.</p></div>`;
   $("#pw-form").onsubmit = async (e) => {
     e.preventDefault(); const msg = $("#pw-msg"), btn = $("#pw-form button");
     btn.disabled = true; msg.className = "msg"; msg.textContent = "Signing in…";
@@ -334,7 +334,7 @@ async function overview() {
       const qs = S.subs.filter((x) => x.quest_id === q.id), qok = qs.filter((x) => x.status === "approved" || x.status === "featured");
       const eng = qok.reduce((a, x) => a + engTotal(latestByPlatform(x.engagement)), 0), c = rewardsSummary(q.rewards).cash;
       const st = q.published ? questStatus(q) : "draft";
-      return `<tr><td><a href="quest.html?q=${encodeURIComponent(q.slug)}" target="_blank"><b>${esc(q.title)}</b></a><div class="faint small">${esc(q.brand?.name || "")}</div></td>
+      return `<tr><td><a href="/quest?q=${encodeURIComponent(q.slug)}" target="_blank"><b>${esc(q.title)}</b></a><div class="faint small">${esc(q.brand?.name || "")}</div></td>
         <td><span class="status ${st === "draft" ? "ended" : st}">${{ live: "Live", soon: "Upcoming", ended: "Ended", draft: "Draft" }[st]}</span></td>
         <td class="small">${esc(fmtDate(q.start_at))} to ${esc(fmtDate(q.end_at))}</td>
         <td class="r">${num(S.joins.filter((j) => j.quest_id === q.id).length)}</td><td class="r">${num(qs.length)}</td>
@@ -478,14 +478,14 @@ const lines = (v, sep = "\n") => (Array.isArray(v) ? v.join(sep) : v || "");
 function editorHTML(q) {
   const pv = (q.rewards || []).find((r) => r.type === "bounty"), others = (q.rewards || []).filter((r) => r.type !== "bounty"), d = q.details || {};
   return `<h2>${q.id ? "Edit campaign" : "New campaign"}</h2>
-  ${q.id ? `<p class="hint"><a href="quest.html?q=${encodeURIComponent(q.slug)}" target="_blank">Open the campaign page</a></p>` : '<p class="hint">Saved as a draft until you turn on Published.</p>'}
+  ${q.id ? `<p class="hint"><a href="/quest?q=${encodeURIComponent(q.slug)}" target="_blank">Open the campaign page</a></p>` : '<p class="hint">Saved as a draft until you turn on Published.</p>'}
   <form id="q-form">
     <div class="row2">
       <div class="field"><label for="q-brand">Product</label><select id="q-brand" name="brand_id">${S.brands.map((b) => `<option value="${esc(b.id)}" ${b.id === q.brand_id ? "selected" : ""}>${esc(b.name)}${b.active ? "" : " (hidden)"}</option>`).join("")}</select></div>
       <div class="field"><label for="q-max">Max videos per creator</label><input id="q-max" name="max_videos_per_creator" type="number" min="1" max="100" value="${esc(q.max_videos_per_creator)}"><span class="hint">100 means no limit. Hashtag campaigns have no limit.</span></div>
     </div>
     <div class="field"><label for="q-title">Title</label><input id="q-title" name="title" required maxlength="90" value="${esc(q.title)}" placeholder="Show Onnit running your day"></div>
-    <div class="field"><label for="q-slug">Link name</label><input id="q-slug" name="slug" required pattern="[a-z0-9\\-]{2,60}" value="${esc(q.slug)}"><span class="hint">Used in the page link: quest.html?q=<b id="slug-preview">${esc(q.slug || "…")}</b></span></div>
+    <div class="field"><label for="q-slug">Link name</label><input id="q-slug" name="slug" required pattern="[a-z0-9\\-]{2,60}" value="${esc(q.slug)}"><span class="hint">Used in the page link: /quest?q=<b id="slug-preview">${esc(q.slug || "…")}</b></span></div>
     <div class="field"><label for="q-sum">One-line summary</label><input id="q-sum" name="summary" maxlength="200" value="${esc(q.summary)}"></div>
     <div class="field"><label for="q-brief">What to make (brief)</label><textarea id="q-brief" name="brief" rows="5">${esc(q.brief)}</textarea><span class="hint">Works best when the idea can be shown on camera in 30 seconds and fits a creator's own life, not a product demo.</span></div>
     <div class="field"><label for="q-rules">Rules (one per line)</label><textarea id="q-rules" name="rules" rows="4">${esc(q.rules)}</textarea></div>
@@ -748,7 +748,7 @@ async function traffic() {
   const linkOf = (r) => {
     if (!r.source || r.medium === "creator") return "";
     let page = r.page || "";
-    if (!page) { const q = r.campaign && S.quests.find((x) => x.slug === r.campaign.replace(/_/g, "-")); page = q ? "/quest.html?q=" + q.slug : "/"; }
+    if (!page) { const q = r.campaign && S.quests.find((x) => x.slug === r.campaign.replace(/_/g, "-")); page = q ? "/quest?q=" + q.slug : "/"; }
     const u = new URL(page, location.origin);
     u.searchParams.set("utm_source", r.source); if (r.medium) u.searchParams.set("utm_medium", r.medium); if (r.campaign) u.searchParams.set("utm_campaign", r.campaign);
     return u.href;
@@ -809,8 +809,8 @@ async function traffic() {
     if (!$("#tl-camp").dataset.touched) $("#tl-camp").value = ext ? "" : page ? page.replace(/-/g, "_") : "grove";
     let u;
     if (ext) { try { u = new URL($("#tl-url").value.trim()); if (!/^https?:$/.test(u.protocol)) throw 0; } catch (e) { $("#tl-out").value = "Paste the full website link, starting with https://"; return; } ["utm_source", "utm_medium", "utm_campaign", "utm_content"].forEach((k) => u.searchParams.delete(k)); }
-    else if (page === "apply") u = new URL("/apply.html", location.origin);
-    else { u = new URL(page ? "/quest.html" : "/", location.origin); if (page) u.searchParams.set("q", page); }
+    else if (page === "apply") u = new URL("/apply", location.origin);
+    else { u = new URL(page ? "/quest" : "/", location.origin); if (page) u.searchParams.set("q", page); }
     if (src) { u.searchParams.set("utm_source", src); u.searchParams.set("utm_medium", $("#tl-med").value); const c = slug($("#tl-camp").value); if (c) u.searchParams.set("utm_campaign", c); }
     $("#tl-out").value = src ? u.href : "Type where you'll share it to make the link";
   };
@@ -1050,7 +1050,7 @@ async function pool() {
   const pf = (k) => (PLATFORMS.find(([x]) => x === k) || [k, k])[1];
   const accts = (a) => Object.entries(a.accounts || {}).filter(([, u]) => safeUrl(u)).map(([k, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(pf(k))}</a>`).join(" · ") || '<span class="faint">–</span>';
   $("#panel").innerHTML = `<section class="card"><h2>Applications</h2>
-    <p class="hint">Everyone who filled in the <a href="apply.html" target="_blank">Grove Creator Application</a>. Click a row to open it: check their profiles, set their status and follower count, edit or delete it.</p>
+    <p class="hint">Everyone who filled in the <a href="/apply" target="_blank">Grove Creator Application</a>. Click a row to open it: check their profiles, set their status and follower count, edit or delete it.</p>
     <div class="tiles" style="margin-top:14px">
       <div class="tile"><div class="l">Applications</div><div class="v">${num(apps.length)}</div><div class="faint small">${num(apps.filter((a) => a.verified_at).length)} checked</div></div>
       ${["nano", "micro", "macro"].map((t) => `<div class="tile"><div class="l">${TIERS[t]}s</div><div class="v">${num(counts[t])}</div></div>`).join("")}
@@ -1070,7 +1070,7 @@ async function pool() {
         <td class="small">${esc(a.rate || "–")}${a.paid_ads ? `<div class="faint">Ads: ${esc(a.paid_ads)}</div>` : ""}</td>
         <td><select data-pl-status="${esc(a.user_id)}" aria-label="Status for ${esc(a.full_name)}">${Object.entries(POOL_STATUS).map(([k, l]) => `<option value="${k}" ${a.status === k ? "selected" : ""}>${l}</option>`).join("")}</select></td>
         <td><button class="btn btn-ghost btn-sm" type="button" data-pl-open="${esc(a.user_id)}">Open</button></td></tr>`).join("")}
-    </tbody></table></div>` : `<p class="muted" style="margin-top:12px">${apps.length ? "No one matches these filters." : "No applications yet. Share grovecreators.vercel.app/apply.html to start the pool."}</p>`}
+    </tbody></table></div>` : `<p class="muted" style="margin-top:12px">${apps.length ? "No one matches these filters." : "No applications yet. Share grovecreators.vercel.app/apply to start the pool."}</p>`}
   </section><div id="pl-detail"></div>`;
   const re = () => pool();
   $("#pl-q").addEventListener("change", (e) => { F.q = e.target.value.trim(); re(); });
@@ -1126,7 +1126,7 @@ async function notify() {
   $("#panel").innerHTML = `<section class="card"><h2>Announcements</h2><p class="muted">Loading…</p></section>`;
   let list = [];
   try { list = await admin.notifications(); } catch (e) { $("#panel").innerHTML = `<section class="card"><h2>Announcements</h2><p class="msg err">Couldn't load. ${esc(e.message)}. If this is the first time, run supabase/applications.sql.</p></section>`; return; }
-  const pages = [["", "No link"], ["apply.html", "Creator application"], ["index.html#quests", "Campaign list"], ["me.html", "My campaigns"], ...S.quests.filter((q) => q.published).map((q) => ["quest.html?q=" + q.slug, "Campaign: " + q.title])];
+  const pages = [["", "No link"], ["/apply", "Creator application"], ["/#quests", "Campaign list"], ["/me", "My campaigns"], ...S.quests.filter((q) => q.published).map((q) => ["/quest?q=" + q.slug, "Campaign: " + q.title])];
   $("#panel").innerHTML = `<section class="card"><h2>Send an announcement</h2>
     <p class="hint">It appears in the bell at the top of the site for every signed-in creator, with a dot until they open it. Keep it short.</p>
     <form id="nt-form" style="margin-top:10px">

@@ -10,7 +10,7 @@ let D = null, VFILTER = "all";
 async function main() {
   const user = await mountHeader();
   if (!user) {
-    $("#me").innerHTML = `<div style="padding:80px 0;max-width:520px"><h1 style="font-size:2rem">My campaigns</h1><p class="muted" style="margin-top:10px">Sign in to see the campaigns you joined, your videos, and how they're doing.</p><button class="btn" type="button" data-signin data-next="me.html" style="margin-top:20px">Sign in</button></div>`;
+    $("#me").innerHTML = `<div style="padding:80px 0;max-width:520px"><h1 style="font-size:2rem">My campaigns</h1><p class="muted" style="margin-top:10px">Sign in to see the campaigns you joined, your videos, and how they're doing.</p><button class="btn" type="button" data-signin data-next="/me" style="margin-top:20px">Sign in</button></div>`;
     return;
   }
   const [profile, joins, subs, quests, links, linkPf] = await Promise.all([myProfile(), myJoins(), mySubmissions(), listQuests(), myLinkStats().catch(() => []), myLinkPlatforms().catch(() => [])]);
@@ -23,7 +23,7 @@ async function main() {
   $("#me").innerHTML = `
   <div class="me-head">
     <h1>Hi${profile.display_name ? ", " + esc(profile.display_name) : ""}</h1>
-    <div class="me-badge">${profile.creator_tier ? badgeHTML(profile.creator_tier, profile.tier_verified) + ' <a class="small" href="apply.html">Update your application</a>' : '<a class="btn btn-ghost btn-sm" href="apply.html">Join the creator pool for paid offers</a>'}</div>
+    <div class="me-badge">${profile.creator_tier ? badgeHTML(profile.creator_tier, profile.tier_verified) + ' <a class="small" href="/apply">Update your application</a>' : '<a class="btn btn-ghost btn-sm" href="/apply">Join the creator pool for paid offers</a>'}</div>
     <label class="check me-optin"><input type="checkbox" id="me-optin" ${profile.email_optin ? "checked" : ""}> <span>Email me when new campaigns open</span></label>
     <p class="muted">${num(mine.length)} campaign${mine.length === 1 ? "" : "s"} · ${num(ok.length)} approved video${ok.length === 1 ? "" : "s"} · ${compactNum(ok.reduce((a, v) => a + vViews(v), 0))} views${D.earn?.total ? " · " + peso(D.earn.total) + " estimated" : ""}</p>
   </div>
@@ -87,15 +87,15 @@ function overview() {
   const opens = links.reduce((a, l) => a + Number(l.clicks || 0), 0), sign = links.reduce((a, l) => a + Number(l.signups || 0), 0);
   const live = mine.filter((q) => questStatus(q) === "live");
   const todo = [];
-  live.filter((q) => !subs.some((s) => s.quest_id === q.id)).forEach((q) => todo.push(`<li><span><b>${esc(q.title)}</b> is waiting for your first video <span class="faint">· ${esc(timeLeft(q.end_at))}</span></span><a class="btn btn-sm" href="quest.html?q=${encodeURIComponent(q.slug)}#submit">Submit a video</a></li>`));
-  subs.filter((s) => s.status === "rejected" && D.byId.get(s.quest_id) && questStatus(D.byId.get(s.quest_id)) === "live").slice(0, 2).forEach((s) => todo.push(`<li><span><b>${esc(s.title)}</b> wasn't approved${s.admin_note ? `: <span class="muted">${esc(s.admin_note)}</span>` : ""}</span><a class="btn btn-ghost btn-sm" href="quest.html?q=${encodeURIComponent(D.byId.get(s.quest_id).slug)}#submit">Send a new one</a></li>`));
+  live.filter((q) => !subs.some((s) => s.quest_id === q.id)).forEach((q) => todo.push(`<li><span><b>${esc(q.title)}</b> is waiting for your first video <span class="faint">· ${esc(timeLeft(q.end_at))}</span></span><a class="btn btn-sm" href="/quest?q=${encodeURIComponent(q.slug)}#submit">Submit a video</a></li>`));
+  subs.filter((s) => s.status === "rejected" && D.byId.get(s.quest_id) && questStatus(D.byId.get(s.quest_id)) === "live").slice(0, 2).forEach((s) => todo.push(`<li><span><b>${esc(s.title)}</b> wasn't approved${s.admin_note ? `: <span class="muted">${esc(s.admin_note)}</span>` : ""}</span><a class="btn btn-ghost btn-sm" href="/quest?q=${encodeURIComponent(D.byId.get(s.quest_id).slug)}#submit">Send a new one</a></li>`));
   if (pending.length) todo.push(`<li><span>${num(pending.length)} video${pending.length === 1 ? " is" : "s are"} in review. We'll update the status here.</span><a class="btn btn-ghost btn-sm" href="#videos">See videos</a></li>`);
-  if (!mine.length) todo.push(`<li><span>Join your first campaign to get started.</span><a class="btn btn-sm" href="index.html#quests">Browse campaigns</a></li>`);
+  if (!mine.length) todo.push(`<li><span>Join your first campaign to get started.</span><a class="btn btn-sm" href="/#quests">Browse campaigns</a></li>`);
   $("#me-panel").innerHTML = `
     <div class="earn-card">
       <div><span class="k">Estimated earnings</span><b>${peso(D.earn.total)}</b>
         <span class="s">${D.earn.total ? `${peso(D.earn.videos)} from approved videos${D.earn.prizes ? ` + ${peso(D.earn.prizes)} prize if you keep your rank` : ""}` : pending.length ? "Your earnings show here once your videos are approved." : "Get videos approved to start earning."}</span></div>
-      <p class="faint small">Final amounts are confirmed after each campaign ends. Referral commission is paid by the brand and isn't included. <a href="terms.html#payouts">Payout rules</a></p>
+      <p class="faint small">Final amounts are confirmed after each campaign ends. Referral commission is paid by the brand and isn't included. <a href="/terms#payouts">Payout rules</a></p>
     </div>
     <div class="me-stats">
       <div><span class="k">Live campaigns</span><b>${num(live.length)}</b><span class="s">${num(mine.length)} joined in total</span></div>
@@ -118,13 +118,13 @@ function campaigns() {
     const st = questStatus(q), l = linkOf(q.id) || {}, v = subs.filter((s) => s.quest_id === q.id), pool = rewardsSummary(q.rewards).cash, r = topReward(q.rewards), cover = coverFor(q);
     return `<article class="camp" style="--brand:${esc(q.brand?.color || "#86C633")}">
       <div class="camp-top">${cover ? `<img src="${esc(cover)}" alt="" width="72" height="72">` : `<span class="camp-ph"></span>`}
-        <div><p class="faint small">${esc(q.brand?.name || "")}</p><h3><a href="quest.html?q=${encodeURIComponent(q.slug)}">${esc(q.title)}</a></h3>
+        <div><p class="faint small">${esc(q.brand?.name || "")}</p><h3><a href="/quest?q=${encodeURIComponent(q.slug)}">${esc(q.title)}</a></h3>
         <p class="small ${st === "live" ? "live-t" : "faint"}">${esc(whenText(q))}</p></div></div>
       ${pool ? `<p class="camp-prize"><span class="faint">Prize pool</span> <b>₱${Math.round(pool).toLocaleString("en-PH")}</b></p>` : r ? `<p class="camp-prize"><span class="faint">${esc(r.label)}</span> <b>${esc(r.value)}</b></p>` : ""}
       <div class="camp-nums"><span><b>${num(v.length)}</b> video${v.length === 1 ? "" : "s"} sent</span><span><b>${num(v.filter((x) => x.status === "approved" || x.status === "featured").length)}</b> approved</span><span><b>${compactNum(v.reduce((a, x) => a + vViews(x), 0))}</b> views</span></div>
-      <div class="camp-actions"><a class="btn btn-ghost btn-sm" href="quest.html?q=${encodeURIComponent(q.slug)}">View campaign</a>${st === "live" ? `<a class="btn btn-sm" href="quest.html?q=${encodeURIComponent(q.slug)}#submit">Submit a video</a>` : ""}</div>
+      <div class="camp-actions"><a class="btn btn-ghost btn-sm" href="/quest?q=${encodeURIComponent(q.slug)}">View campaign</a>${st === "live" ? `<a class="btn btn-sm" href="/quest?q=${encodeURIComponent(q.slug)}#submit">Submit a video</a>` : ""}</div>
     </article>`;
-  }).join("")}</div>` : `<div class="empty">You haven't joined a campaign yet.<br><a class="btn btn-sm" href="index.html#quests">Browse campaigns</a></div>`;
+  }).join("")}</div>` : `<div class="empty">You haven't joined a campaign yet.<br><a class="btn btn-sm" href="/#quests">Browse campaigns</a></div>`;
 }
 
 /* Every video you sent, with its status and numbers */
@@ -182,7 +182,7 @@ function renderStrengths(subs) {
   const el = $("#strengths");
   const totalViews = used.reduce((a, p) => a + p.views, 0);
   if (!ok.length || !totalViews) {
-    el.innerHTML = `<div class="empty" style="margin-top:8px"><b>Your insights show up here</b><br><span class="muted small">Once your videos are approved and we've added their numbers, you'll see which app gets you the most views and which videos do best.</span>${ok.length ? "" : `<br><a class="btn btn-sm" href="index.html#quests" style="margin-top:12px">Browse campaigns</a>`}</div>`;
+    el.innerHTML = `<div class="empty" style="margin-top:8px"><b>Your insights show up here</b><br><span class="muted small">Once your videos are approved and we've added their numbers, you'll see which app gets you the most views and which videos do best.</span>${ok.length ? "" : `<br><a class="btn btn-sm" href="/#quests" style="margin-top:12px">Browse campaigns</a>`}</div>`;
     return;
   }
   const best = [...used].filter((p) => p.videos && p.views).sort((a, b) => b.views / b.videos - a.views / a.videos)[0];

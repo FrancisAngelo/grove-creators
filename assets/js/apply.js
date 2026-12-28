@@ -49,7 +49,7 @@ async function main() {
       <p class="apply-time"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> About 3 minutes · 4 short steps · Free</p>
     </div>`;
   if (!user) {
-    root.innerHTML = `<div class="apply-page"><aside class="apply-side">${intro}${stepList}</aside><div class="apply-main"><div class="apply-panel apply-gate"><h2>First, sign in</h2><p class="muted">Create a free account or sign in, so we can reach you when a brand has an offer for you.</p><button class="btn" type="button" data-signin data-next="apply.html">Sign in to apply</button></div></div></div>`;
+    root.innerHTML = `<div class="apply-page"><aside class="apply-side">${intro}${stepList}</aside><div class="apply-main"><div class="apply-panel apply-gate"><h2>First, sign in</h2><p class="muted">Create a free account or sign in, so we can reach you when a brand has an offer for you.</p><button class="btn" type="button" data-signin data-next="/apply">Sign in to apply</button></div></div></div>`;
     return;
   }
   const [profile, app] = await Promise.all([myProfile(), myApplication().catch(() => null)]);
@@ -103,7 +103,7 @@ async function main() {
       </div>
       <div class="apply-agree">
         <label class="check"><input type="checkbox" name="agree_real" ${app ? "checked" : ""}> <span>These are my real accounts. Accounts with bought or fake followers are removed.</span></label>
-        <label class="check"><input type="checkbox" name="agree_terms" ${app ? "checked" : ""}> <span>I agree to the <a href="terms.html" target="_blank">Terms</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>, and I'll label paid posts with #ad or the paid-partnership tag.</span></label>
+        <label class="check"><input type="checkbox" name="agree_terms" ${app ? "checked" : ""}> <span>I agree to the <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>, and I'll label paid posts with #ad or the paid-partnership tag.</span></label>
         <label class="check"><input type="checkbox" name="email_optin" ${profile?.email_optin ? "checked" : ""}> <span>Email me when new campaigns and paid offers open. <span class="faint">Optional. You can turn it off any time on My campaigns.</span></span></label>
       </div>
     </section>
