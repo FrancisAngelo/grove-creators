@@ -822,3 +822,4 @@ dialog.submit-dlg #link-form > p:first-child { position: relative; }
   .ticket-apply, .ticket-apply .volt { animation: none; }
   .ticket-apply .volt { filter: none; background: linear-gradient(140deg, #A9DB62, #3E6B12 50%, #86C633); }
 }
+.bell-cta { align-self: flex-start; margin-top: 8px; padding: 6px 14px; font-size: .82rem; }

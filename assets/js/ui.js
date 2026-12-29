@@ -132,7 +132,8 @@ async function mountBell() {
       ? `<ul class="bell-list">${data.items.map((n) => {
           const href = n.link && (/^https:\/\//.test(n.link) || /^\/[a-z0-9_\/#?=&.-]*$/i.test(n.link) || /^[a-z0-9_-]+\.html/i.test(n.link)) ? n.link : "";
           const inner = `<span class="bell-dot${n.read ? " read" : ""}" aria-hidden="true"></span><span class="bell-txt"><b>${esc(n.title)}</b>${n.body ? `<span>${esc(n.body)}</span>` : ""}<time class="faint small">${esc(fmtDate(n.created_at))}</time></span>`;
-          return `<li>${href ? `<a href="${esc(href)}"${/^https/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${inner}</a>` : `<div>${inner}</div>`}</li>`;
+          const cta = /^\/?apply(\.html)?([?#]|$)/.test(href) ? "Apply now" : /quest/.test(href) ? "See campaign" : "Open";
+          return `<li><div>${inner.replace("</time></span>", `</time>${href ? `<a class="btn btn-sm bell-cta" href="${esc(href)}"${/^https/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${cta}</a>` : ""}</span>`)}</div></li>`;
         }).join("")}</ul>`
       : `<p class="muted small" style="padding:14px 16px">No notifications yet. Updates and announcements will show up here.</p>`);
   };
